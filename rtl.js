@@ -274,7 +274,19 @@ endmodule`],
       try {
         const { Icarus } = await import(new URL('./rtl/dist/browser.js', sourceBase).href);
         if (active !== job || !element.isConnected) return;
-        const vm = await Icarus.load();
+        let vm;
+        for (let attempt = 0; ; attempt++) {
+          try {
+            vm = await Icarus.load();
+            break;
+          } catch (error) {
+            if (attempt >= 2 || !/load|fetch|network|connection/i.test(error.message)) throw error;
+            if (active !== job || !element.isConnected) return;
+            report('仿真器下载中断，正在重试（' + (attempt + 1) + '/2）…');
+            await new Promise(resolve => setTimeout(resolve, 650 * (attempt + 1)));
+            if (active !== job || !element.isConnected) return;
+          }
+        }
         if (active !== job || !element.isConnected) { vm.terminate(); return; }
         job.vm = vm;
         clearTimeout(job.guard);
