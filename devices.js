@@ -13,10 +13,9 @@ window.deviceDrills=[
 ]
 ;(()=>{
 'use strict'
-const id=s=>document.getElementById(s)
 const choose=(name,options,pick)=>'<div class="devSwitch">'+options.map((t,j)=>`<button data-${name}="${j}" aria-pressed="${pick===j}">${t}</button>`).join('')+'</div>'
 const table=(head,rows,index)=>`<table><thead><tr>${head.map(t=>'<th>'+t+'</th>').join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr class="${index===i?'current':''}">${r.map(t=>'<td>'+t+'</td>').join('')}</tr>`).join('')}</tbody></table>`
-function transistor(){
+function transistor(body){
  let high=0,gate=0
  const vg=[0,3.3,5],done=new Set()
  function draw(){
@@ -38,30 +37,30 @@ function transistor(){
  if(high&&off)done.add(2)
  if(high&&gate===1)done.add(3)
  const tip=off?'栅极和源极等电位，增强型 MOS 管关断。':on?(high?'源极接 5 V。栅极拉低，负的栅源电压使 PMOS 导通。':'源极接地。栅极拉高，正的栅源电压使 NMOS 导通。'):'栅极虽然已经到 3.3 V，却还比源极低 1.7 V。此时不能保证关断，也无法从给定数据判断灯的亮度。把栅极调到 5 V 试试。'
- id('devBody').innerHTML=`<section class="panel devBench"><div class="devTop"><h2>给灯泡接一个开关</h2>${choose('circuit',['低侧 NMOS','高侧 PMOS'],high)}</div>
+ body.innerHTML=`<section class="devBench"><div class="devTop"><h4>开关位置</h4>${choose('circuit',['低侧 NMOS','高侧 PMOS'],high)}</div>
  <div class="devGraph"><svg viewBox="0 0 500 237" role="img" aria-label="${state}，栅源电压 ${v} 伏">${route+lines+side+bulb+info+label(238,19,'+5 V')}</svg></div>
  <div class="devTop"><b>栅极对地电压</b>${choose('gate',vg.map(x=>x+' V'),gate)}</div>
- <div class="devRead" role="status"><b>VGS = VG − VS = ${g} − ${s} = ${v} V</b><p>${tip}</p></div>
+ <div class="devRead" role="status"><b>VGS = VG − VS = ${g} − ${s} = ${v}&nbsp;V</b><p>${tip}</p></div>
  <p class="devFine">本例假设两只增强型样管在正确极性下，|VGS| 达到 3 V 即有足够低的导通电阻，零栅源电压时关断。其余区域需要查曲线。图中省略体二极管和驱动电路，栅极由独立电源控制。</p></section>
- <section class="panel devGuide"><h2>先预测，再动手</h2>
- <ol>${['选低侧，把栅极调高让灯亮。','换到高侧，找到能确定让灯灭的电压。','高侧栅极改为 3.3 V，还能保证关断吗？'].map((v,j)=>`<li class="${done.has(j+1)?'did':''}">${v}${done.has(j+1)?' ✓':''}</li>`).join('')}</ol>
+ <section class="devGuide"><h4>先预测，再动手</h4>
+ <ol>${['选低侧，把栅极调高让灯亮。','换到高侧，让灯可靠关断。','高侧改为 3.3 V，还能关断吗？'].map((v,j)=>`<li class="${done.has(j+1)?'did':''}">${v}${done.has(j+1)?'&nbsp;✓':''}</li>`).join('')}</ol>
  ${table(['VG','低侧 VGS','高侧 VGS'],vg.map(u=>[u+' V',u+' V',+(u-5).toFixed(1)+' V']),gate)}
- <h3>为什么看源极？</h3><p>栅极 G 控制漏极 D 和源极 S 之间的通路。低侧开关在灯和地之间，高侧开关在电源和灯之间。源极的电位会跟着接法改变。</p>
+ <h4>为什么看源极？</h4><p>栅极 G 控制漏极 D 和源极 S 之间的通路。低侧开关在灯和地之间，高侧开关在电源和灯之间。源极的电位会跟着接法改变。</p>
  <p>实际选型要看对应栅压下有保证的导通电阻。阈值电压只描述刚开始通过小电流的条件。</p></section>`
  }
- id('devBody').onclick=e=>{
+ body.onclick=e=>{
  const b=e.target.closest('button');if(!b)return
  if(b.hasAttribute('data-gate'))gate=+b.dataset.gate
  else high=+b.dataset.circuit
- draw();restoreFocus(b)
+ draw();restoreFocus(body,b)
  }
  draw()
 }
-function restoreFocus(btn){
+function restoreFocus(body,btn){
  const k=Object.keys(btn.dataset)[0]
- id('devBody').querySelector('[data-'+k+'="'+btn.dataset[k]+'"]')?.focus({preventScroll:true})
+ body.querySelector('[data-'+k+'="'+btn.dataset[k]+'"]')?.focus({preventScroll:true})
 }
-function clock(wave){
+function clock(body,wave){
  const types=['D','RS','JK','T'],inputs=[['D'],['S','R'],['J','K'],['T']]
  const rules=[
  [['0','0','写入 0'],['1','1','写入 1']],
@@ -69,7 +68,7 @@ function clock(wave){
  [['00','Q','保持'],['01','0','复位'],['10','1','置位'],['11','¬Q','翻转']],
  [['0','Q','保持'],['1','¬Q','翻转']]
  ]
- const tasks=['把 D 改为 1，先观察 Q，再给一拍。改回 0 后，试试先不给时钟。','先置位，再把两个输入都撤销。给一拍，检查记忆是否保留。','将 J、K 都置为 1，连续走四拍。对照 RS 的最后一行。','保持 T 为 1，连续走四拍。数一数 Q 完成了几个周期。']
+ const tasks=['把 D 改为 1，先观察 Q，再给一拍。改回 0 后，试试先不给时钟。','先置位，再把两个输入都撤销。给一拍，检查输出是否保持。','将 J、K 都置为 1，连续走四拍。对照 RS 的最后一行。','保持 T 为 1，连续走四拍。数一数 Q 完成了几个周期。']
  let type=0,rising=true,q=0,line=[0,0],history=[],message='',ticks=0
  const reset=()=>{q=0;line=[0,0];history=[];ticks=0;message='已从 Q = 0 开始。请先改变输入，再给一个时钟脉冲。'}
  function draw(){
@@ -87,19 +86,19 @@ function clock(wave){
  }
  sample(idle,values,q);sample(idle,values,q)
  const predicted=bad?'这组输入同时要求置位与复位。请先撤掉一个请求。':`下一个${rising?'上升':'下降'}沿会${verb}，Q 将变为 ${after}。`
- id('devBody').innerHTML=`
- <section class="panel devBench"><div class="devTop"><h2>手动时钟</h2>${choose('kind',types,type)}</div>
+ body.innerHTML=`
+ <section class="devBench"><div class="devTop"><h4>手动时钟</h4>${choose('kind',types,type)}</div>
  <div class="devGraph">${wave(series,{mark:series[0][1].length-1})}</div>
  <div class="devTop devBits"><div>${pins.map((t,j)=>`<button class="devBit" data-bit="${j}" aria-pressed="${!!values[j]}">${t} = ${values[j]}</button>`).join('')}</div><b id="devQ">Q = ${q}</b></div>
  <div class="devTop devActions"><button class="btn" data-tick="1" ${bad?'disabled':''}>走一拍 ${rising?'↑':'↓'}</button><button class="link" data-demo="1">演示四拍</button><button class="link" data-zero="1">重置</button><span>已走 ${ticks} 拍</span></div>
  <div class="devRead" role="status"><b>${message}</b><p>${predicted}</p></div>
  <p class="devFine">点击输入按钮切换 0 和 1。波形从左往右，最多显示最近六拍，黄色为当前时刻。这里只模拟理想边沿采样，省略传播延迟。切换类型或有效边沿会重新开始。</p></section>
- <section class="panel devGuide"><h2>${types[type]} 触发器真值表</h2><p>Q 是当前存的位，Q⁺ 是下一个有效边沿后存的位。¬Q 表示取反。高亮行跟随输入变化。</p>
+ <section class="devGuide"><h4>${types[type]} 触发器真值表</h4><p>Q 是当前存的位，Q⁺ 是下一个有效边沿后存的位。¬Q 表示取反。高亮行跟随输入变化。</p>
  ${table([pins.join(' '),'Q⁺','动作'],rules[type],i)}
  <div class="devTop"><b>有效边沿</b>${choose('edge',['上升沿 ↑','下降沿 ↓'],rising?0:1)}</div>
- <h3>试试看</h3><p>${tasks[type]}</p>
- <p>${['例如 SN74HC74 用上升沿采样 D。高电平透明的 D 锁存器在使能期间会一直跟随输入。','这里是高有效、按边沿采样的 RS 模型。基本 RS 锁存器会直接响应输入变化，详见下方第一课。','例如 SN74HC112 使用下降沿，可以切到下降沿试验。此处预置和清零端均无效。','T 为 1 时，每个有效边沿翻转一次。两个输入时钟周期对应一个完整的输出周期。'][type]}</p></section>`
- id('devBody').onclick=e=>{
+ <h4>试试看</h4><p>${tasks[type]}</p>
+ <p>${['例如 SN74HC74 用上升沿采样 D。高电平透明的 D 锁存器在使能期间会一直跟随输入。','这里是高有效、按边沿采样的 RS 模型。基本 RS 锁存器会直接响应输入变化，可以回看前面学过的 RS 锁存器。','例如 SN74HC112 使用下降沿，可以切到下降沿试验。此处预置和清零端均无效。','T 为 1 时，每个有效边沿翻转一次。两个输入时钟周期对应一个完整的输出周期。'][type]}</p></section>`
+ body.onclick=e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return
  const d=b.dataset
  if(d.kind!==undefined){type=+d.kind;reset()}
@@ -121,22 +120,26 @@ function clock(wave){
  history.push({a:q,b:+after,v:values});if(history.length>6)history.shift();ticks++;q=+after
  message='第 '+ticks+' 拍 · '+pins.map((t,j)=>t+' = '+values[j]).join('，')+'，'+verb+'，Q = '+q+'。'
  }
- draw();restoreFocus(b)
+ draw();restoreFocus(body,b)
  }
  }
  reset();draw()
 }
-window.deviceTopic=(main,key,{ic,titleBar,wave,row,group,stageOrder,db})=>{
- const mos=key==='mos',core=group(stageOrder(key)-1),further=mos?[80,87]:[23,24,29],devices=mos?[10,34,38]:[37,35,36,39]
- const n=core.find(n=>!db.done.includes(n))||core[0]
- main.innerHTML=`<div class="wrap sub devicePage"><div class="crumb"><a href="#home">${ic('back',17)}学习路线</a>${ic('right',14)}专题实验</div>
- ${titleBar(mos?'MOS 管开关实验':'触发器逐拍实验',mos?'把开关放在灯泡的两侧，看看同一个栅极电压为什么会产生不同效果。':'换一种触发器，用相同的输入走几拍。看看哪一种会保存、置位或翻转。',`<a class="btn" href="#lesson/${n}/1">进入课程 ${ic('arrow',16)}</a>`)}
- <div id="devBody"></div>
- <div class="devStudy"><section class="panel"><h2>按顺序学</h2>${core.map(row).join('')}</section><div><section class="panel"><h2>先认器件和符号</h2>
- <div class="devParts">${devices.map(d=>`<a href="#parts/${d}">${atlas.art(d)}<span>${atlas.items[d-1].name}</span></a>`).join('')}</div></section>
- <section class="panel"><h2>${mos?'再看放大与逻辑门':'在 FPGA 里试一试'}</h2>${further.map(row).join('')}</section>
- <div class="devMore"><a class="btn secondary" href="#daily/${key}">专项练习</a><a class="btn secondary" href="#manual/${key}">实训手册</a></div>
- </div></div></div>`
- if(mos)transistor();else clock(wave)
+window.embedBench=(root,key,{ic,wave})=>{
+ const host=document.createElement('section')
+ host.className='studyBench'
+ root.replaceChildren(host)
+ if(key==='network'){
+  window.networkLab(host,{ic})
+  return
+ }
+ const mos=key==='mos'
+ host.innerHTML=`<span class="mini">互动拓展 · 选做</span>
+ <h3>${mos?'换个位置还能亮吗？':'四拍后，输出会怎样？'}</h3>
+ <p>${mos?'把栅极调到 3.3&nbsp;V，先用 NMOS 接通灯泡，再换成 PMOS。源极电位变了，栅源电压会怎样变化？':'先用 D 触发器试试「演示四拍」，再换成 RS 和 JK 对比。下一课会用 T 触发器做分频。'}</p>
+ <div id="devBody"></div>`
+ const body=host.querySelector('#devBody')
+ if(mos)transistor(body)
+ else clock(body,wave)
 }
 })()

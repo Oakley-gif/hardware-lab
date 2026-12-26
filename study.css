@@ -112,3 +112,32 @@ nav{gap:clamp(20px,2.1vw,32px)}
 .extraBody h3.question{margin-top:0}
 .extraBody .link{margin-top:10px}
 #adv{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+
+/* The course outline and lesson sidebar share the same chapter navigation. */
+.chapter{min-width:0}
+.chapter+.chapter{border-top:1px solid #e7edf5}
+.chapter>summary{display:flex;align-items:center;gap:11px;padding:10px;min-height:44px;font-size:15px;cursor:pointer;line-height:1.45;color:#2d4565}
+.chapter>summary:hover{color:var(--tone);background:var(--pale);border-radius:8px}
+.chapter>summary span{color:var(--tone);font:600 13px/1.6 Consolas,monospace;white-space:nowrap}
+.chapter>summary small{font-size:12px;margin-left:auto;color:var(--green)}
+.chapter>summary>svg{flex-shrink:0;color:#647b99}
+.chapter[open]>summary>svg{transform:rotate(180deg)}
+.chapterList{padding-bottom:8px}
+.chapterList .row{padding-top:8px;padding-bottom:8px}
+.chapterList .row>span:nth-child(2){flex:1}
+.chapterList .row .index{flex-shrink:0}
+.chapterList .row .index+span{min-width:0}
+aside .rows{max-height:calc(100vh - 278px);overflow-y:auto;overscroll-behavior:auto;scrollbar-width:thin}
+aside .chapter>summary{gap:8px;padding:9px 6px;font-size:14px}
+aside .chapterList .row[aria-current="page"]{background:var(--pale);color:var(--tone)}
+aside .stageTop{min-height:105px}
+.homepage .curriculum{align-items:start}
+.homepage .curriculum.compact .rows{display:block}
+.compact .chapterList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}
+.homepage .stage .rows{padding-top:6px;padding-bottom:6px}
+.homepage .curriculum.compact .stageTop{align-self:stretch}
+#lessonExtra{scroll-margin-top:12px}
+@media(max-width:1150px){.chapter>summary{gap:8px;font-size:14px}.chapterList .row{font-size:14px}}
+@media(max-width:1020px){.compact .chapterList{grid-template-columns:1fr}}
+@media(max-width:680px){.homepage .compact .stageTop{grid-row:auto}.chapter>summary{padding:10px 9px}.compact .chapterList{padding-bottom:5px}.chapterList .row{gap:8px}}
+@media(max-width:365px){.chapter>summary{padding:9px 5px;gap:6px}.chapterList .row{font-size:13px;gap:6px;padding-left:5px;padding-right:5px}.chapterList .row small{font-size:12px}}

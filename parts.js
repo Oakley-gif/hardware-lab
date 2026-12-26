@@ -221,9 +221,7 @@ function mount(root,sub,ctx){
  root.innerHTML=`<div class="wrap sub atlas"><div class="pageTitle between"><div><h1>元件图鉴</h1><p>看外形、读符号、学接线。已认出 ${db.identify.length} / ${items.length} 种。</p></div><button class="btn" id="guessPart">${ic('target')}看图识件</button></div>
  <div class="atlasBar"><div class="filters">${groups.map((g,i)=>`<button data-partcat="${i}">${g}</button>`).join('')}</div>
  <label class="atlasFind">${ic('search',18)}<input type="search" value="${esc(needle)}" placeholder="名称、缩写或用途" aria-label="搜索元器件"></label></div>
- <div class="filters atlasFast"><button data-findpart="MOS管">MOS 管</button><button data-findpart="触发器">触发器</button><button data-findpart="锁存器">锁存器</button><button data-findpart="">清除筛选</button></div>
  <div class="atlasGrid"></div></div>`
- root.querySelectorAll('[data-findpart]').forEach(b=>b.onclick=()=>{needle=b.dataset.findpart;category=0;node('.atlasFind input').value=needle;display()})
  node('#guessPart').onclick=()=>game()
  node('.atlasFind input').oninput=e=>{needle=e.target.value;display()}
  root.querySelectorAll('[data-partcat]').forEach(b=>b.onclick=()=>{category=+b.dataset.partcat;display()})
