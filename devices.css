@@ -1,0 +1,68 @@
+.topicLinks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:-10px 0 22px}
+.topicLinks a{display:flex;gap:12px;align-items:center;border:1px solid #dfe7f5;background:linear-gradient(113deg,#e6f0ff,#fdfefe);border-radius:15px;padding:11px 18px 11px 9px;line-height:1.5}
+.topicLinks a:nth-child(2){border-color:#d3e9eb;background:linear-gradient(113deg,#def5f1,#fbfefd)}
+.topicLinks a:nth-child(3){border-color:#e7e1f4;background:linear-gradient(113deg,#efe9ff,#fefeff)}
+.topicLinks a:hover{border-color:var(--blue);color:var(--blue)}
+.topicLinks a span svg,.topicLinks a span img{width:80px;height:60px;display:block;filter:drop-shadow(0 5px 4px #152f5f20)}
+.topicLinks b,.devGuide h3{font-size:17px}
+.topicLinks small{display:block;font-size:13px;color:#536684}
+.topicLinks a>svg{margin-left:auto;color:#516c91}
+.formula{white-space:pre-line}
+#devBody,.devStudy{display:grid;grid-template-columns:minmax(0,1.34fr) minmax(0,1fr);gap:22px;margin:20px 0}
+.devicePage .panel{padding:24px 26px}
+.devicePage h2{font-size:21px}
+.devTop,.devBit,.devSwitch,.devMore{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.devTop{justify-content:space-between}
+.devGraph{margin:15px 0;background:radial-gradient(#dce6f5 .8px,transparent .9px) 0 0/14px 14px,#f8fbff;border-radius:14px;padding:12px}
+.devGraph svg{display:block;width:100%}
+.devSwitch{padding:4px;gap:2px;background:#edf2f9;border-radius:11px}
+.devSwitch button,.devBit{font-weight:600;color:#4e607f;padding:7px 14px;font-size:15px;border-radius:8px;min-width:44px}
+.devSwitch [aria-pressed=true]{background:#fff;color:var(--blue);box-shadow:0 2px 5px #2239631a}
+.devGuide p,.devRead p,.devFine,.devGuide ol{font-size:15px;line-height:1.8;color:#4b617f;margin-top:10px}
+.devGuide ol{padding-left:1.5em}
+.devGuide li{margin:5px 0}
+.devGuide h3{margin-top:18px}
+.devGuide table{width:100%;border-spacing:0;text-align:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:15px;margin:18px 0;font-variant-numeric:tabular-nums}
+.devGuide th,.devGuide td{padding:7px 6px}
+.devGuide th{background:#eff4fc;color:#354d72}
+.devGuide td{border-top:1px solid #e6ecf5}
+.devGuide .current,.devRead,.devGuide li.did{color:#036957}
+.devGuide .current,.devRead{background:#e6f8f0;font-weight:600}
+.devRead{padding:14px 18px;border-radius:12px;margin-top:18px}
+.devRead p{font-weight:400;color:#295b50;margin-top:4px}
+.devFine{font-size:13px;line-height:1.75;color:#62758e}
+.devBits>div{display:flex;gap:8px}
+.devBit{color:var(--blue);background:#eef4ff;border:1px solid #c2d7f7;padding:8px 22px;font-size:17px}
+.devBit[aria-pressed=true]{color:#fff;background:var(--blue);border-color:var(--blue)}
+.devBits b{color:#006f61;font-size:21px;padding-right:12px}
+.devActions{margin-top:17px;justify-content:flex-start;gap:18px}
+.devActions .btn:disabled{background:#bbc7d7;cursor:not-allowed}
+.devActions span{font-size:14px;color:#5c708e;margin-left:auto}
+.devStudy h2{margin-bottom:14px}
+.devStudy>div{display:flex;flex-direction:column;gap:18px}
+.devParts{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:10px}
+.devParts a{background:#f6f9fc;display:flex;flex-direction:column;align-items:center;text-align:center;font-size:13px;border-radius:10px;padding:8px 4px;justify-content:center}
+.devParts a:hover{color:var(--blue);background:#ecf2ff}
+.devParts svg{width:100%;height:56px}
+.devMore .btn{flex:1}
+@media(max-width:1020px){
+.topicLinks{gap:10px}.topicLinks a{padding:8px;gap:7px}.topicLinks a span svg,.topicLinks a span img{width:60px;height:52px}.topicLinks a>svg{display:none}.topicLinks small{font-size:12px}
+#devBody,.devStudy{gap:14px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.devicePage .panel{padding:18px}.devSwitch button{padding:7px 10px}
+}
+@media(max-width:800px){
+#devBody,.devStudy{grid-template-columns:1fr}.devGraph{padding:7px}.devStudy>div{gap:14px}
+.topicLinks a{flex-direction:column;text-align:center;padding:8px 2px;gap:2px}.topicLinks b{font-size:15px}.topicLinks small{display:none}.topicLinks a span svg,.topicLinks a span img{width:65px;height:44px}
+}
+@media(max-width:600px){
+.topicLinks{margin:-3px 0 14px;gap:8px}.topicLinks a{border-radius:12px}.topicLinks b{font-size:14px}
+.devicePage .panel{padding:15px}.devicePage h2{font-size:18px}
+.devSwitch button,.devTop b,.devRead b,.devGuide p,.devRead p,.devGuide ol,.devGuide table{font-size:14px}.devGraph{margin:14px -7px;padding:0}.devSwitch button{min-width:39px;padding:7px 9px}.devBits b{font-size:19px}.devBit{padding:7px 13px}
+.devRead{padding:12px}.devActions{gap:12px}.devMore .btn{font-size:14px;padding:10px 6px}.devParts{grid-template-columns:repeat(2,minmax(0,1fr))}.devParts a:nth-last-child(3):first-child{grid-column:span 2}
+.devStudy .row{padding:9px 2px;gap:6px;font-size:14px}.devStudy .row small{font-size:12px}.devicePage .pageTitle{gap:9px}
+}
+@media(max-width:380px){.devActions span{margin:0}.devActions .btn{padding:9px 14px}.devStudy .row small{display:none}.devStudy .row>svg{margin-left:auto}}
+
+.devicePage .devActions{gap:12px}
+.devicePage .devActions .btn{padding:10px 17px}
+.devicePage .devGraph text{font-weight:600}
+@media(max-width:500px){.devicePage .devActions span{margin-left:0}.devicePage .devActions .btn{padding:9px 12px}.devicePage .devGraph text{font-size:18px}}
