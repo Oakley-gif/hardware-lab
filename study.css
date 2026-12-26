@@ -1,0 +1,114 @@
+nav{gap:clamp(20px,2.1vw,32px)}
+.top{gap:19px}
+.launch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:19px 0 27px;padding:13px 4px}
+.launch a,.ico,.sheetLinks,.sheetLinks a,.stageFoot,.stageFoot a,.projectBanner,.inlineParts,.inlineParts button span,.partInspect>div:first-child,.calcInput,.badgeGrid>div,.termGrid summary{display:flex;align-items:center}
+.launch a{padding:4px clamp(12px,1.6vw,24px);gap:12px;line-height:1.4;border-right:1px solid var(--line)}
+.launch a:last-child{border:none}
+.launch a:hover,.stageFoot a:hover,.inlineParts button:hover{color:var(--blue);background:#f7faff}
+.launch a>svg{color:#95a7c4;margin-left:auto}
+.launch small{font-size:13px;color:#697b94;display:block;margin-top:4px;white-space:nowrap}
+.ico{background:#e7efff;color:#2461ea;border-radius:13px;width:44px;height:44px;justify-content:center;flex-shrink:0}
+.ico1{background:#fff0df;color:#dc6812}.ico2{background:#e2f7f1;color:#00866b}.ico3{background:#efeaff;color:#7144d8}.ico4{background:#e4f3ff;color:#0879b5}
+.launch+.sectionHead{margin-top:24px}
+.stageArt{position:absolute;right:2%;top:4%;height:92%;width:39%;filter:drop-shadow(0 9px 5px #243c6b20);display:grid;place-items:center;z-index:-1}
+.stageArt svg{width:100%;height:100%}
+.homepage .stage:not(.compact .stage){display:flex;flex-direction:column}
+.stageFoot{border-top:1px solid var(--line);margin-top:auto}
+.stageFoot a{flex:1;gap:7px;justify-content:center;padding:12px 4px;color:#406082;font-size:14px}
+.stageFoot a:nth-child(2){border-left:1px solid var(--line)}
+.homepage .compact .stageTop{grid-row:span 2}
+.homepage .stage .row{min-height:43px}
+.homepage .stage .rows{padding-top:11px;padding-bottom:12px}
+.sheetLinks{gap:10px;flex-wrap:wrap;margin:20px 0}
+.sheetLinks a{gap:7px;color:var(--blue);background:#ebf2ff;border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600}
+.projectBanner{padding:21px 34px;gap:22px;margin-top:25px;background:linear-gradient(95deg,#edf4ff,#fff)}
+.projectBanner h3{margin:5px 0}
+.projectBanner p,.notesList p,.accomplishments p,.termGrid p,.partInspect p{color:#50627e;font-size:15px}
+.projectBanner span:first-child{width:135px}
+.projectBanner .btn{margin-left:auto}
+.classParts{margin-bottom:17px}
+.classParts .between{margin-bottom:9px}
+.classParts .link{font-size:14px}
+.inlineParts{gap:10px}
+.inlineParts button{border-radius:12px;border:1px solid #dbe6f5;background:linear-gradient(145deg,#f3f8ff,#fff);padding:6px 9px 10px;flex:1;min-width:0}
+.inlineParts button>svg{width:100%;max-height:92px;margin:auto}
+.inlineParts button span{justify-content:center;font-size:14px;font-weight:600;line-height:1.4;gap:3px}
+.inlineParts button span svg{color:#8099c0}
+.partInspect>div:first-child{background:#f3f8ff;padding:7px;border-radius:13px;margin-bottom:16px}
+.partInspect>div:first-child svg{width:50%;height:auto}
+.partInspect p{margin:10px 0}
+.partInspect p b{margin-right:12px;color:#132642}
+#myNote,.workbook textarea,.nick,.calcInput input{display:block;width:100%;border:1px solid #ccdaee;background:#f8fbff;border-radius:10px;padding:12px;font:15px/1.75 var(--font);margin:10px 0 16px;resize:vertical;color:#132642;min-width:0}
+#myNote{height:190px}
+.workbook,.accomplishments{padding:27px;margin-top:24px}
+.workbook h2,.accomplishments h2{margin:8px 0 12px;font-size:23px}
+.workbook label{font-weight:600;display:block;margin:14px 0}
+.workbook textarea{height:110px}
+.notesList>button{display:block;text-align:left;width:100%;margin:14px 0;border-bottom:1px solid var(--line);padding-bottom:12px;overflow-wrap:anywhere}
+.notesList h3{margin:13px 0}
+.badgeGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:22px}
+.badgeGrid>div{flex-direction:column;gap:5px;text-align:center;padding:15px 6px;border-radius:13px;background:#f3f6fb;color:#687891;font-size:14px}
+.badgeGrid>div.got{background:#fff4d3;color:#955409}
+.badgeGrid>div.got svg{color:#e69408}
+.termGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px;align-items:start}
+.termGrid details{padding:16px 18px;border-radius:12px}
+.termGrid summary{justify-content:space-between;gap:5px;cursor:pointer;font-weight:600}
+.termGrid summary svg{color:var(--blue)}
+.termGrid details[open] summary svg{transform:rotate(180deg)}
+.calcInput{gap:12px;margin:9px 0 15px}
+.calcInput input{margin:0}
+.calcInput b{white-space:nowrap}
+#expose{margin-top:10px;font-size:14px}
+#adv .btn{margin-top:16px}
+.stages .row span:nth-child(2){overflow-wrap:anywhere}
+.sub .stage .row{min-height:41px}
+.sub aside{max-height:calc(100vh - 116px);overflow:auto;scrollbar-width:thin}
+@media(max-width:1190px){nav{font-size:15px;gap:16px}.top{gap:13px}.search{width:139px}.launch a{gap:8px;padding:4px 13px}.launch small{font-size:12px}.tools{gap:10px}}
+@media(max-width:1080px){.search{width:38px;padding:0;justify-content:center}.search span,.search kbd{display:none}.top nav a{gap:5px}.launch a>svg{display:none}.ico{width:38px;height:38px}.launch a{padding:4px 11px}.launch b{font-size:15px}}
+@media(max-width:925px){.launch a{justify-content:center}.launch small{display:none}.launch a{padding:4px}.launch b{font-size:14px}.badgeGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.termGrid{grid-template-columns:repeat(2,minmax(0,1fr))}nav a>svg{display:none}}
+@media(max-width:850px){nav{gap:6px}.termGrid{gap:9px}.projectBanner{flex-wrap:wrap;padding:20px}.projectBanner>span:first-child{display:none}.projectBanner .btn{margin-left:0}}
+@media(max-width:680px){
+ .launch{padding:10px 3px;gap:1px;margin:13px 0 18px;border-radius:14px}
+ .launch a{padding:0;flex-direction:column;gap:5px;border:none}
+ .launch b{font-size:clamp(11px,3vw,13px);font-weight:600;white-space:nowrap}
+ .ico{width:35px;height:35px;border-radius:11px}.ico svg{width:20px}
+ .launch+.sectionHead{margin-top:16px}
+ .top nav{gap:4px;font-size:clamp(12px,3.45vw,15px)}
+ .stageFoot a{font-size:13px;padding:11px 2px}
+ .inlineParts{gap:5px}.inlineParts button{padding:6px 3px}.inlineParts button>svg{height:67px}.inlineParts button span{font-size:12px}.inlineParts button span svg{display:none}
+ .termGrid{grid-template-columns:1fr}
+ .workbook,.accomplishments{padding:18px}
+ .badgeGrid{gap:6px}.badgeGrid>div{font-size:13px}
+ .workbook h2,.accomplishments h2{font-size:20px}
+ .sheetLinks a{font-size:13px;padding:6px 8px}
+ .lesson>.between:first-child{flex-wrap:wrap;gap:4px}
+ .lesson>.between:first-child .flex{gap:8px}
+ .lesson>.between:first-child .link{font-size:13px;gap:4px}
+ .homepage .compact .stageArt{display:none}
+ .calcInput{gap:6px}.calcInput input{font-size:14px;padding:9px}
+ .notesList .row{font-size:13px;padding:6px}
+}
+
+.newStart{display:flex;align-items:center;gap:10px;padding:14px 18px;background:#e7efff;color:#29509a;border-radius:12px;font-size:14px;flex-wrap:wrap}
+.newStart a{margin-left:auto}
+.newStart span{max-width:85%}
+.learningPrompt{font-size:14px;color:#536784;line-height:1.8;margin:0 0 20px;border-left:3px solid #5487ef;padding:0 13px}
+.learningPrompt b{color:#183357;font-size:15px}
+.learningPrompt .link{display:inline-flex;font-size:13px;margin-right:16px}
+.sketch,#diagram{position:relative;padding-bottom:27px}
+.sketch .zoomGraph,#diagram .zoomGraph{display:flex;align-items:center;gap:4px;position:absolute;bottom:5px;right:9px;background:white;border-radius:6px;font-size:12px;color:#285bc3;padding:1px 7px;border:1px solid #dce6f9}
+.wideDialog{width:min(980px,95vw)}
+.largeGraph{overflow:auto;margin-bottom:10px}
+.largeGraph svg{width:100%;min-width:650px;max-width:none}
+@media(min-width:700px){.wideDialog .modalBody>p{display:none}}
+@media(max-width:680px){.learningPrompt{font-size:13px;margin:0 0 13px}}
+
+#extraPractice{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.extraItem{border:1px solid var(--line);border-radius:12px;margin-top:10px;overflow:hidden}
+.extraItem>summary{display:flex;align-items:center;gap:10px;background:#f7faff;padding:12px 16px;cursor:pointer;color:#1d416e}
+.extraItem>summary small{margin-left:auto;color:#365da8}
+.extraItem[open]>summary svg{transform:rotate(180deg)}
+.extraBody{padding:15px}
+.extraBody h3.question{margin-top:0}
+.extraBody .link{margin-top:10px}
+#adv{display:flex;align-items:center;flex-wrap:wrap;gap:12px}

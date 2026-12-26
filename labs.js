@@ -22,10 +22,12 @@ const intro=[
  const a=r*l/(r+l),v=5*a/(10+a),ok=r===10&&v>2.4
  return {figure:svg(wire('M135 18V34l-9 6 18 10-18 10 18 10-9 6V126l-9 6 18 10-18 10 18 10-9 6V189H376V168l-9 -6 18 -10-18 -10 18 -10-9 -6V101H135M120 18h30M120 189h30')+label(90,25,'5 V')+label(83,60,'10 kΩ')+label(76,150,r+' kΩ')+label(437,150,l+' kΩ')+node(135,101)+node(376,101)+label(255,85,'Vout = '+v.toFixed(2)+' V','#275ce6',19)+label(89,195,'0 V')+label(435,120,'负载')),metrics:[['并联等效',a.toFixed(2)+' kΩ'],['输出电压',v.toFixed(3)+' V']],ok,note:r!==10?'为了和空载对比，先把下臂调回 10 kΩ。':ok?'负载电阻足够大，分压更接近空载的 2.5 V。':'负载把下臂的等效阻值拉低了。增大负载电阻再测。',formula:'Vout = 5 V × (R₂ ∥ Rʟ) / [10 kΩ + (R₂ ∥ Rʟ)]'}
  }},
- {title:'电容充电有多快',task:'调整 R 和 C，使时间常数为 10 ms，再找到 5 V 充电曲线上电压首次达到 3.16 V 的整毫秒时刻。',hint:'kΩ 乘 μF 得到 ms。t = RC 时电压约为 5 V 的 63.2%。',controls:[['电阻','kΩ',1,10,1,2],['电容','μF',1,10,1,2],['观察时刻','ms',0,50,1,5]],
- run:([r,c,t],{plot})=>{
- const tau=r*c,f=x=>5*(1-Math.exp(-x/tau)),ok=tau===10&&t===10
- return {figure:plot(series(51,f),{x:'时间 / ms',y:'电容电压 / V',max:5,mark:t/50}),metrics:[['τ',tau+' ms'],['电容电压',f(t).toFixed(2)+' V'],['充电比例',(f(t)*20).toFixed(1)+'%']],ok,note:tau!==10?'先改变 R 或 C，让两者的乘积为 10。':ok?'一个时间常数后，电压达到终值的约 63.2%。继续往右观察，曲线会渐渐变平。':t<10?'还没充到目标电压。把观察时刻往后移。':'已经错过第一次达到目标的时刻。向左移一点。',formula:'Vc(t) = 5 × (1 − e^(−t/RC)) V'}
+ {title:'电容的充电和放电',task:'调节电阻和电容，使时间常数为 10 ms。移动橙色游标，找到充电至约 3.16 V 或放电至约 1.84 V 的时刻。切换两种接法，对比同一时刻的读数。',hint:'kΩ 乘 μF 得到 ms。经过一个时间常数，从 0 V 向 5 V 充电达到终值的 63.2%，从 5 V 通过电阻放电至地则剩下约 36.8%。',controls:[['电阻','kΩ',1,10,1,2],['电容','μF',1,10,1,2],['观察时刻','ms',0,50,1,5],['接法',['充电','放电'],0]],
+ run:([r,c,t,discharge=0],{plot})=>{
+ const tau=r*c,f=x=>5*(discharge?Math.exp(-x/tau):1-Math.exp(-x/tau)),ok=tau===10&&t===10
+ const state=discharge?'从 5 V 通过电阻向地放电':'从 0 V 通过电阻向 5 V 充电'
+ const note=tau!==10?'先改变 R 或 C，让两者的乘积为 10。':ok?'正好经过一个时间常数。保持游标不动，切换接法，看看 3.16 V 和 1.84 V 相加是多少。':t<10?'还没到目标时刻。把观察时刻往后移。':'已经越过目标时刻。向左移一点。'
+ return {figure:plot(series(51,f),{x:'时间 / ms',y:'电容电压 / V',max:5,mark:t/50}),metrics:[['τ',tau+' ms'],['电容电压',f(t).toFixed(2)+' V'],[discharge?'剩余比例':'充电比例',(f(t)*20).toFixed(1)+'%']],ok,note:state+'。'+note,formula:discharge?'Vc(t) = 5 × e^(−t/RC) V':'Vc(t) = 5 × (1 − e^(−t/RC)) V'}
  }},
  {title:'万用表排查断路',task:'5 V 灯板不亮。用直流电压挡、黑笔接地，找到断开的开关两端中电势较低的一侧。',hint:'开关后端有 10 kΩ 下拉，断开时会被拉到 0 V。只用电压挡并联测量。',controls:[['万用表挡位',['关闭','直流电压'],0],['红表笔',['A 点','B 点','C 点'],0],['黑表笔',['GND','A 点'],0]],
  run:([on,k,ref],{svg})=>{
@@ -68,4 +70,3 @@ const senior=[
 ]
 window.labs=[...intro,...(window.labSet2||Array(10)),...(window.labSet3||Array(10)),...senior]
 })()
-

@@ -1,41 +1,46 @@
 # 硬件研习社
 
-[打开在线课程](https://oakley-gif.github.io/hardware-lab/) · [点亮 LED](https://oakley-gif.github.io/hardware-lab/#lesson/1/1) · [FPGA 入门](https://oakley-gif.github.io/hardware-lab/#lesson/21/1) · [UART 发送器](https://oakley-gif.github.io/hardware-lab/#lesson/30/1)
+[打开学习路线](https://oakley-gif.github.io/hardware-lab/) · [从第一课开始](https://oakley-gif.github.io/hardware-lab/#lesson/31/1) · [元件图鉴](https://oakley-gif.github.io/hardware-lab/#parts) · [温度记录板](https://oakley-gif.github.io/hardware-lab/#project) · [FPGA 入门](https://oakley-gif.github.io/hardware-lab/#lesson/21/1)
 
-从电流怎样流过一颗 LED 开始，逐步读懂电源、接口与单板，最后用 Verilog 编写、仿真一个 UART 发送器。
+从电池、开关和小灯泡开始，先让电路接通，再理解电压、电流和元件的作用。9 个阶段共 63 节课，配有 63 个互动实验、63 道随堂测验和 126 道分层练习。入门无需购买开发板。
 
-## 怎么学
+## 第一次怎么学
 
-1. 零基础从第一课开始。已有基础时，可以用首页的五道起点测试题找到适合自己的阶段。
-2. 每课先猜一次，切换参数看图，再读原理、算例与常见误区。点击术语可查看解释，按 `/` 搜索。
-3. 在「动手实验」里达到要求，再答对随堂测验。两项完成后会记录为已过关。课程允许自由跳转。
-4. 在「练习题库」完成基础和进阶练习。错题会留在错题本中，重做答对后移出。
-5. 在「我的学习」查看进度、收藏和下一课。记录只在本浏览器保存，换设备前请先导出 JSON 备份。
+1. 在[第 1 课](https://oakley-gif.github.io/hardware-lab/#lesson/31/1)点开三张元件图，认识各自的外形、符号和接法。切换开关，看看电流能否沿导线回到电池。
+2. 进入[手电筒实验](https://oakley-gif.github.io/hardware-lab/#lesson/31/2)，接好回线、闭合开关，再故意断开一处。尝试解释灯为什么灭了。
+3. 实验达标并答对随堂题，本课就会标记为完成。答错可以查看解释，回到原理或实验再试。每课另有基础、进阶各一道选做题。已有基础可用首页的 8 道起点测试题定位阶段。
+4. 用[图鉴](https://oakley-gif.github.io/hardware-lab/#parts)认图自测，用[随堂词典](https://oakley-gif.github.io/hardware-lab/#glossary)查询 156 个术语。按 `/` 可搜索知识点。用[阶段手册](https://oakley-gif.github.io/hardware-lab/#manual/1)记录实训，去[练习题库](https://oakley-gif.github.io/hardware-lab/#practice)和[每日一练](https://oakley-gif.github.io/hardware-lab/#daily)巩固。
+5. [我的学习](https://oakley-gif.github.io/hardware-lab/#me)汇总进度、收藏、笔记和成就。学习数据保存在当前浏览器，换设备或清除网站数据前先导出 JSON 备份。原有课程链接和进度保持兼容。
 
-| 阶段 | 课程 | 动手目标 |
+## 课程路线
+
+| 阶段 | 课序 | 动手目标 |
 | --- | --- | --- |
-| 电路基础 | 01–05 | 选限流电阻，测量分压，观察 RC 充电，定位断路 |
-| 模拟电路与电源 | 06–10 | 调整整流滤波、开关管、运放、LDO 和 Buck 参数 |
-| 数字电路与接口 | 11–15 | 识别逻辑电平，解读 UART、I²C、SPI 波形 |
-| 单板设计与调试 | 16–20 | 检查启动、采样、回流、反射与电源跌落 |
-| FPGA 入门 | 21–25 | 配置查找表，写选择器和计数器，控制 PWM 呼吸灯 |
-| FPGA 进阶实战 | 26–30 | 编写自检平台和状态机，分析时序与同步，验证串口发送器 |
+| [电路第一步](https://oakley-gif.github.io/hardware-lab/#lesson/31/1) | 01–09 | 接通回路、读面包板和电阻色环，点亮 LED，用万用表找断点 |
+| [认识元器件](https://oakley-gif.github.io/hardware-lab/#lesson/36/1) | 10–17 | 分辨极性，观察电容与电感，用二极管保护电路，用三极管和 MOS 管做开关 |
+| [模拟电路](https://oakley-gif.github.io/hardware-lab/#lesson/41/1) | 18–26 | 读波形，放大小信号，调节滤波和比较器，识别失真、混叠与噪声 |
+| [数字电路](https://oakley-gif.github.io/hardware-lab/#lesson/11/1) | 27–34 | 读电平和真值表，用逻辑门搭加法器，观察触发器、寄存器和计数器 |
+| [单片机与通信](https://oakley-gif.github.io/hardware-lab/#lesson/16/1) | 35–39 | 检查 MCU 启动条件，读懂 UART、I²C、SPI 波形 |
+| [电源与 PCB 设计](https://oakley-gif.github.io/hardware-lab/#lesson/53/1) | 40–47 | 核算用电、发热和纹波，检查封装、回流与制造文件 |
+| [单板工程实战](https://oakley-gif.github.io/hardware-lab/#lesson/57/1) | 48–53 | 读传感器手册，检查首板，定位瞬态跌落，完成温度记录板验收 |
+| [FPGA 入门](https://oakley-gif.github.io/hardware-lab/#lesson/21/1) | 54–58 | 配置查找表，编写选择器和计数器，控制 PWM 呼吸灯 |
+| [FPGA 进阶实战](https://oakley-gif.github.io/hardware-lab/#lesson/26/1) | 59–63 | 编写自检平台与状态机，分析时序与跨时钟域传输，验证 UART 发送器 |
 
-## FPGA 实验
+[实验室](https://oakley-gif.github.io/hardware-lab/#labs)可按阶段选实验。[故障诊所](https://oakley-gif.github.io/hardware-lab/#clinic)提供 6 个测量、修复和复测案例。[工程计算器](https://oakley-gif.github.io/hardware-lab/#tools)包含 7 款工具，可保留计算结果进行比较。[单板毕业设计](https://oakley-gif.github.io/hardware-lab/#project)设有 12 个检查点，支持保存草稿和导出报告。
 
-第 21–27、29、30 课在原理页提供可编辑的 Verilog 示例与测试平台。首次点击「运行仿真」按需加载约 3 MB，编译和仿真在浏览器本地运行。编辑内容可下载为 `.v` 文件，刷新后会回到原始示例。第 28 课为静态时序分析和 XDC 示例，需要结合目标器件在相应工具中验证。
+## FPGA 实验和模型边界
 
-调参图使用题目给定的简化模型。仿真只验证给定激励下的行为。实际设计还需要查数据手册、进行综合与时序分析，并在目标板上测量。
+第 54–60、62、63 课的原理页提供可编辑的 Verilog 示例与配套测试平台。首次点击「运行仿真」时按需加载约 3 MB，编译和仿真都在浏览器本地运行。编辑内容可下载为 `.v` 文件，刷新会回到原始示例。[第 61 课](https://oakley-gif.github.io/hardware-lab/#lesson/28/1)介绍静态时序分析和 XDC 约束，需要结合目标器件在相应工具中验证。
 
-## 本地运行与目录
+电路实验使用简化的教学模型。仿真只验证给定激励下的行为。线上项目评分只覆盖设计方案，实物结果需要自行测量并记录。实际设计还需核对数据手册、进行综合与时序分析，并在目标板上验证。
 
-纯静态站点，无需构建。进入仓库目录执行 `python -m http.server 8000 --bind 127.0.0.1`，打开 [本地站点](http://127.0.0.1:8000/)。直接双击 HTML 文件也可学习，大多数浏览器会限制本地文件启动仿真 Worker。
+## 本地运行和维护
 
-- `index.html`、`style.css`、`app.js` 负责页面、学习流程、绘图与本地进度。
-- `fundamentals.js`、`advanced.js` 包含 30 节课和随堂测验。
-- `labs.js`、`labs2.js`、`labs3.js` 包含 30 个实验。每项实验声明控件、计算模型、达标条件和反馈。
-- `practice.js`、`glossary.js` 包含 60 道分层练习及 60 个术语。
+静态网站无需构建。进入仓库目录执行 `python -m http.server 8000 --bind 127.0.0.1`，打开[本地站点](http://127.0.0.1:8000/)。部分浏览器会限制直接打开 HTML 时启动仿真 Worker。
+
+- `index.html`、`style.css`、`study.css` 和 `app.js` 管理页面、绘图和本地进度。课程顺序由 `idsByStage` 指定，链接中的稳定编号与页面展示的课序分开。
+- `fundamentals.js`、`advanced.js`、`labs*.js` 和 `practice.js` 保留首版课程、实验和题目。`beginnings.js`、`passives.js`、`signals.js` 和 `board.js` 组织其余课程及对应互动内容。
+- `parts.js`、`glossary.js`、`lexicon.js` 和 `art/` 提供图鉴、词典与 SVG 插图。`calculators.js` 和 `engineering.js` 提供计算器、故障诊所和毕业设计。`drills.js` 提供 45 种变式计算题。
 - `rtl.js`、`rtl/` 提供 Verilog 仿真。Icarus Verilog 与 WebAssembly 驱动按 GPL-2.0-or-later 分发，详见[许可与对应源码](rtl/README.md)。
-- `art/` 为本站绘制的开发板和元件 SVG 插图。
 
-课程形式参考[硬件工坊](https://melody-ly.github.io/hardware-workshop/)。课程、实验和题目围绕常见工程问题重新编写，参考资料见站点页脚。
+课程形式参考[硬件工坊](https://melody-ly.github.io/hardware-workshop/)。讲解、实验和练习围绕常见工程问题重新编写。公开技术资料见站点页脚。

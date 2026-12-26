@@ -1,0 +1,24 @@
+.calcs .calc-panels{display:grid;grid-template-columns:minmax(0, .88fr) minmax(0,1.12fr);gap:22px;align-items:start}
+.calcs .calc-panels section{padding:clamp(18px,2.1vw,32px)}
+.calcs .calc-panels [hidden]{display:none!important}
+.calcs .calc-panels .between{flex-wrap:wrap;gap:9px}
+.calcs .thumb{padding:6px 0;overflow:hidden}
+.calcs .thumb svg{width:100%;margin:auto;max-width:490px}
+.calcs .calc-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;margin:22px 0}
+.calcs .calc-fields label{font-size:14px;font-weight:600;color:#435778}
+.calcs .calc-fields label>div,.calcs .calc-fields select{width:100%;display:flex;align-items:center;gap:6px;border:1px solid #ccdaed;border-radius:9px;padding:0 11px;background:#f9fbff;color:#152849;font-size:16px;height:45px;margin-top:6px}
+.calcs .calc-fields label>div:focus-within{outline:2px solid #6295fa}
+.calcs .calc-fields input{min-width:0;flex:1;outline:none;height:40px}
+.calcs .calc-fields label span{font-weight:500;color:#536581;font-size:14px}
+.calcs .calc-fields select{cursor:pointer}
+.calc-buttons{display:flex;flex-wrap:wrap;gap:12px}
+.calcs .calc-data .thumb{margin:14px 0}
+.calcs table{width:100%;font-size:15px;text-align:right;border-collapse:collapse;overflow-wrap:anywhere}
+.calcs td,.calcs th{padding:9px 7px;border-bottom:1px solid #e1e9f5}
+.calcs th{color:var(--gray);font-weight:500}
+.calcs tr :first-child{text-align:left}
+.calcs td:nth-child(2){color:var(--blue);font-weight:650}
+.calc-help,.calc-note{color:var(--gray);font-size:14px;line-height:1.75;margin-top:16px}
+.calc-note{font-size:15px;color:#334d70}
+@media(max-width:860px){.calcs .calc-panels{grid-template-columns:minmax(0,1fr);gap:16px}.calcs .calc-fields{gap:10px}.calcs .calc-panels .btn{padding:0 12px;font-size:14px}.calcs .calc-panels h3{font-size:19px}.calcs table{font-size:14px}.calcs th,.calcs td{padding:8px 4px}}
+@media(max-width:380px){.calcs .calc-fields label{font-size:13px}.calcs .calc-fields label>div,.calcs .calc-fields select{padding:0 6px}.calcs .calc-fields label span{font-size:12px}.calcs .calc-panels section{padding:14px}}
