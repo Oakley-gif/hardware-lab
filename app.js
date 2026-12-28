@@ -69,7 +69,7 @@ const artIndex=[1,2,3,6,4,4,3,5,6],stageArt=index=>{
  const i=index
  return [0,1,2,5,7,8].includes(i)?`<img src="art/stage${artIndex[i]}.svg" alt="">`:`<div class="stageArt">${atlas.art(({3:14,4:12,6:17})[i])}</div>`
 }
-const nav=[['home','map','学习路线'],['parts','chip','元件图鉴'],['labs','lab','实验室'],['practice','quiz','练习题库'],['chat','chat','交流社区'],['me','chart','我的学习']]
+const nav=[['home','map','学习路线'],['parts','chip','元件图鉴'],['labs','lab','实验室'],['practice','quiz','练习题库'],['chat','chat','交流社区'],['rank','trophy','排行榜'],['me','chart','我的学习']]
 const defaults=()=>({done:[],lab:[],pass:[],wrong:[],right:[],stars:[],last:31,step:{},values:{},view:'grid',partStars:[],identify:[],solved:[],project:{},compare:{},notes:{},manual:{},nickname:'',revised:0,drills:{},quizWrong:[],calcWrong:[]})
 
 let saved=true,db=defaults(),ticker,storageKey=key,account,stopRoom,activeNav='home'
@@ -127,9 +127,10 @@ function remove(arr,n){if(arr.includes(n))arr.splice(arr.indexOf(n),1)}
 function toast(t){clearTimeout(ticker);$('#notice').textContent=t;$('#notice').classList.add('show');ticker=setTimeout(()=>$('#notice').classList.remove('show'),2500)}
 const current=()=>!db.done.includes(db.last)?db.last:[...routeIds.slice(pos(db.last)),...routeIds.slice(0,pos(db.last))].find(n=>!db.done.includes(n))||30
 function progress(v,max){return `<div class="bar"><b style="width:${100*v/max}%"></b></div>`}
+const shortNav={home:'路线',parts:'图鉴',labs:'实验',practice:'练习',chat:'交流',rank:'排行',me:'我的'}
 function head(active){
  activeNav=active
- $('#mast').innerHTML=`<div class="wrap top"><a href="#home" class="logo"><img src="art/logo.svg" width="39" height="39" alt="">硬件研习社</a><nav>${nav.map(([id,icon,name])=>`<a href="#${id}" ${active===id?'aria-current="page"':''}>${ic(icon,20)}${name}</a>`).join('')}</nav><div class="tools"><button class="search" data-act="search" aria-label="搜索课程、实验和术语">${ic('search')}<span>搜索知识点</span><kbd>/</kbd></button>${account.header()}</div></div>`
+ $('#mast').innerHTML=`<div class="wrap top"><a href="#home" class="logo"><img src="art/logo.svg" width="39" height="39" alt="">硬件研习社</a><nav>${nav.map(([id,icon,name])=>`<a href="#${id}" aria-label="${name}" ${active===id?'aria-current="page"':''}>${ic(icon,20)}<span class="navFull">${name}</span><span class="navShort" aria-hidden="true">${shortNav[id]}</span></a>`).join('')}</nav><div class="tools"><button class="search" data-act="search" aria-label="搜索课程、实验和术语">${ic('search')}<span>搜索知识点</span><kbd>/</kbd></button>${account.header()}</div></div>`
  account.changed()
 }
 function hero(){
@@ -410,8 +411,8 @@ function exportNotes(){
 }
 function awards(){
  const badges=[['起步',db.done.length>0,'完成一课'],['识件能手',db.identify.length>=5,'认出 5 种元件'],['实验达人',db.lab.length===total,'通过全部实验'],['认真订正',db.revised>0,'订正一道错题'],['排故专家',db.solved.length===6,'完成六次排故'],['交付首板',db.project.passed,'通过毕业设计'],...stages.map((t,i)=>[t,group(i).every(n=>db.done.includes(n)),'完成阶段 '+num(i+1)])]
- const xp=db.done.length*100+db.lab.length*50+db.solved.length*50+(db.project.passed?500:0)
- return `<section class="panel accomplishments"><div class="between"><div><div class="mini">${ic('trophy')}成就中心 · LV.${num(1+Math.floor(xp/600))}</div><h2>${esc(account.active()?account.name():db.nickname||'硬件学习者')} <button class="link" data-act="nickname">编辑昵称</button></h2></div><div><h3>${xp} XP</h3><small>${badges.filter(b=>b[1]).length} / ${badges.length} 枚徽章</small></div></div><p>每课完成 +100 XP，每个实验或排故 +50 XP，毕业设计通过 +500 XP。每项只计一次。</p><div class="badgeGrid">${badges.map(([t,b,h])=>`<div class="${b?'got':''}">${ic(b?'trophy':'target',23)}<b>${t}</b><small>${b?'已获得':h}</small></div>`).join('')}</div></section>`
+ const xp=window.learningRanks.stats(db).xp
+ return `<section class="panel accomplishments"><div class="between"><div><div class="mini">${ic('trophy')}成就中心 · LV.${num(1+Math.floor(xp/600))}</div><h2>${esc(account.active()?account.name():db.nickname||'硬件学习者')} <button class="link" data-act="nickname">编辑昵称</button></h2></div><div><h3>${xp} XP</h3><small>${badges.filter(b=>b[1]).length} / ${badges.length} 枚徽章</small></div></div><p>每课完成 +100 XP，每个实验或排故 +50 XP，毕业设计通过 +500 XP。每项只计一次。 <a class="rkLink" href="#rank">查看排行榜 ${ic('right',14)}</a></p><div class="badgeGrid">${badges.map(([t,b,h])=>`<div class="${b?'got':''}">${ic(b?'trophy':'target',23)}<b>${t}</b><small>${b?'已获得':h}</small></div>`).join('')}</div></section>`
 }
 function notebook(){
  const ids=routeIds.filter(n=>db.notes[n]?.trim())
@@ -829,7 +830,7 @@ function sources(){
 }
 function profile(){
  if(account.active())return account.show()
- pop('游客学习档案',`<div class="profile"><img src="art/avatar.svg" width="62" alt=""><div><h3>已完成 ${db.done.length} / ${total} 课</h3>${progress(db.done.length,total)}</div></div><div class="sources"><button data-act="login">登录并同步进度 ${ic('arrow')}</button><a href="#awards">成就中心 ${ic('trophy')}</a><a href="#me">我的学习 ${ic('right')}</a><button data-act="glossary">术语词典 ${ic('book')}</button><a href="#practice/wrong">错题本（${db.wrong.length}） ${ic('quiz')}</a><button data-act="backup">备份与恢复 ${ic('save')}</button></div>`)
+ pop('游客学习档案',`<div class="profile"><img src="art/avatar.svg" width="62" alt=""><div><h3>已完成 ${db.done.length} / ${total} 课</h3>${progress(db.done.length,total)}</div></div><div class="sources"><button data-act="login">登录并同步进度 ${ic('arrow')}</button><a href="#awards">成就中心 ${ic('trophy')}</a><a href="#rank">学习排行榜 ${ic('chart')}</a><a href="#me">我的学习 ${ic('right')}</a><button data-act="glossary">术语词典 ${ic('book')}</button><a href="#practice/wrong">错题本（${db.wrong.length}） ${ic('quiz')}</a><button data-act="backup">备份与恢复 ${ic('save')}</button></div>`)
 }
 function go(hash){if(location.hash===hash)route();else location.hash=hash}
 function route(){
@@ -842,7 +843,12 @@ function route(){
  head(active[0]);document.title=(p==='lesson'&&valid?courses[n-1].title:({clinic:'故障诊所',project:'温度记录板',manual:'阶段实训',tools:'工程计算器',daily:'每日一练',glossary:'随堂词典',awards:'成就中心'}[p]||active[2]))+' · 硬件研习社'
  const ctx={db,save,ic,esc,toast,pop,lessonLink:id=>permalink(id,1)}
  const stage=stageOrder(a)
- if(p==='chat'){
+ if(p==='rank'){
+  const id=current()
+  stopRoom=window.learningRanks.mount(main,{...ctx,...account.chat(),status:account.status,total,
+   next:{id,title:courses[id-1].title,number:serial(id)}})
+ }
+ else if(p==='chat'){
   let room
   if(['#chat','#chat/','#chat/lobby'].includes(location.hash))room='lobby'
   else if(a==='lesson'&&c===undefined&&/^[1-9]\d*$/.test(b)&&routeIds.includes(+b))room='lesson:'+b

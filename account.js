@@ -36,6 +36,7 @@ window.hwAccount=({pop,toast,esc,ic,change,replace,read,guest,redraw,go})=>{
  function changed(text=status()){
   document.querySelectorAll('[data-sync-label]').forEach(el=>el.textContent=text)
   const note=$('#accountStatus')
+  if(text==='已同步'&&user&&location.hash==='#rank')window.dispatchEvent(new Event('hw-progress-synced'))
   if(note)note.textContent=user?'个人学习记录 · '+text:'进度保存在当前浏览器'
  }
  function header(){
@@ -65,7 +66,7 @@ window.hwAccount=({pop,toast,esc,ic,change,replace,read,guest,redraw,go})=>{
   if(!user)return login()
   pop('账号与学习档案',`<div class="hwUser"><div class="hwIdentity">${avatar(profile?.avatar)}<div><h3>${esc(name())}</h3><small>${mod?'社区管理员':'已登录'} · <span data-sync-label>${esc(status())}</span></small></div><button class="link" id="hwEdit">编辑资料</button></div>
    <div class="sources">
-   <a href="#me">我的学习 ${ic('chart')}</a><a href="#chat">交流社区 ${ic('chat')}</a><a href="#awards">成就中心 ${ic('trophy')}</a><a href="#practice/wrong">错题本 ${ic('quiz')}</a>
+   <a href="#me">我的学习 ${ic('chart')}</a><a href="#chat">交流社区 ${ic('chat')}</a><a href="#awards">成就中心 ${ic('trophy')}</a><a href="#rank">学习排行榜 ${ic('chart')}</a><a href="#practice/wrong">错题本 ${ic('quiz')}</a>
    <button id="hwRefresh">刷新云端进度 ${ic('repeat')}</button>
    ${!emptyProgress(guest())?'<button id="hwBring">导入本机游客记录 '+ic('save')+'</button>':''}
    <button data-act="backup">备份与恢复 ${ic('save')}</button></div>
@@ -223,6 +224,6 @@ window.hwAccount=({pop,toast,esc,ic,change,replace,read,guest,redraw,go})=>{
   }
  }
  const chat=()=>({client,user:user?{id:user.id}:null,profile,avatar,login,ready,mod})
- return {boot,login,header,panel,show,edit,changed,save:()=>sync?.save(),name,chat,active:()=>!!user}
+ return {boot,login,header,panel,show,edit,changed,status,save:()=>sync?.save(),name,chat,active:()=>!!user}
 }
 })()

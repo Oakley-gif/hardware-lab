@@ -1,0 +1,242 @@
+/* Keep every destination within reach on small screens. */
+#mast .navShort{display:none}
+#mast nav{gap:clamp(13px,1.4vw,19px)}
+#mast nav a{gap:6px}
+#mast .tools{gap:11px}
+#mast .search{width:150px}
+@media(max-width:1310px){
+ #mast nav{gap:14px;font-size:15px}
+ #mast .search{padding:0;justify-content:center;width:38px}
+ #mast .search span,#mast .search kbd{display:none}
+}
+@media(min-width:851px) and (max-width:1135px){
+ #mast nav a svg{display:none}
+ #mast .top{gap:12px}
+ #mast nav{gap:15px}
+}
+@media(min-width:851px) and (max-width:965px){
+ #mast .top{gap:7px}
+ #mast nav{gap:11px;font-size:14px}
+ #mast .logo{font-size:19px}
+ #mast .tools{gap:7px}
+}
+@media(max-width:850px){
+ #mast nav{gap:0;font-size:14px}
+ #mast nav a{gap:4px}
+}
+@media(max-width:700px){
+ #mast nav a svg{display:none}
+}
+@media(max-width:510px){
+ #mast nav a .navFull{display:none}
+ #mast nav a .navShort{display:inline}
+ #mast nav a{font-size:14px;justify-content:center;padding:0 4px}
+}
+@media(max-width:360px){
+ #mast nav a{padding:0 3px;font-size:13px}
+ #mast .tools{gap:7px}
+}
+.rkLink,.rkLine a,.rkNext span,.rkPageBtn{display:inline-flex;align-items:center;color:var(--blue);font-weight:600;gap:3px}
+.rkLink{vertical-align:middle;white-space:nowrap}
+.rankPage{padding-top:27px;--rk-sub:#596d89;--rk-line:#e6edf6;font-variant-numeric:tabular-nums}
+.rankPage :is(h1,h2,b,strong){letter-spacing:0}
+.rankPage h1{font-size:32px;line-height:1.35}
+.rankPage h2{font-size:19px}
+.rkBanner,.rkTitle,.rkWho,.rkTop,.rkTabs,.rkTabs button,.rkIdentity,.rkLine,.rkNext,.rkGoal,.rkOpt,.rkPages,.rkFoot{display:flex;align-items:center}
+.rkBanner{justify-content:space-between;border:1px solid #d4e4fc;position:relative;isolation:isolate;background:linear-gradient(112deg,#f4f9ff 2%,#e8f2ff 51%,#daeaff);border-radius:20px;overflow:hidden;min-height:218px;padding:26px 36px}
+.rkBanner:before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(circle,#76a8ed66 1px,transparent 1.4px);background-size:16px 16px;mask-image:linear-gradient(95deg,transparent 47%,#0006 93%)}
+.rkTitle{gap:13px}
+.rkTitle span{border:1px solid #c5d9ff;color:#2152b6;background:#e1ecff;border-radius:7px;padding:2px 9px;font-size:13px;font-weight:750}
+.rkIntro{max-width:100%;flex:1;min-width:0}
+.rkWho{gap:8px;font-size:14px;line-height:1.4;margin-top:9px;min-width:0}
+.rkWho bdi{flex:0 1 auto;min-width:0;max-width:53%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;font-weight:600}
+.rkWho .hwFace{width:26px;height:26px}
+.rkWho i{width:3px;height:3px;border-radius:50%;background:#899bb9}
+.rkWho [data-sync-label],.rkWho .rkLocal{font-size:13px;color:#52698a}
+.rkArt{width:33%;height:100%;max-width:346px;max-height:200px;position:absolute;right:4%;top:50%;transform:translateY(-50%);object-fit:contain;pointer-events:none;z-index:-1}
+.rkMine{padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:24px 0 0;max-width:65%;align-items:center}
+.rkMine div+div{padding-left:clamp(18px,2.7vw,43px);border-left:1px solid #ccdcf1}
+.rkMine dt{font-size:14px;line-height:1.3;color:#4d6483}
+.rkMine dd{font-size:26px;line-height:1.25;font-weight:750;margin:6px 0 0}
+.rkMine dd small{font-weight:550;font-size:14px;color:var(--rk-sub)}
+.rkMine .rkPlace{font-size:22px;color:#2258cf;overflow-wrap:anywhere}
+.rkGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,30%);gap:22px;align-items:start;margin-top:22px}
+.rkGrid .panel{min-width:0;background:#fff;border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow);overflow:hidden}
+.rkBoard{display:flex;min-height:444px;flex-direction:column}
+.rkTop,.rkLine,.rkNext,.rkGoal,.rkOpt,.rkFoot{justify-content:space-between}
+.rkTop{padding:0 26px;border-bottom:1px solid var(--line)}
+.rkTabs{gap:clamp(22px,2.4vw,39px)}
+.rkTabs button{height:66px;position:relative;gap:8px;color:#556984;font-size:16px;font-weight:600;white-space:nowrap}
+.rkTabs button[aria-pressed=true],.rkTabs button:hover,.rkRefresh:hover{color:var(--blue)}
+.rkTabs button[aria-pressed=true]:after{content:"";position:absolute;inset:auto 0 -1px;height:3px;border-radius:2px;background:var(--blue)}
+.rkRefresh{width:34px;height:34px;display:grid;place-items:center;color:#5a6e8d;background:#f3f7fc;border-radius:9px}
+.rkOpt{gap:18px;margin:19px 23px;padding:14px 16px;border-radius:12px;background:#f0f6ff}
+.rkOpt b{font-size:15px;color:#1c4698}
+.rkOpt p{font-size:13px;color:#516782;line-height:1.6;margin-top:3px}
+.rkOpt .btn{min-height:38px;padding:0 15px;font-size:14px}
+.rkOpt.hasJoined{background:#f5f8fb;padding:11px 14px}
+.rkOpt.hasJoined b{color:#09735d;font-size:14px}
+.rkOpt.hasJoined p{display:inline;margin-left:10px}
+.rkLeave{font-size:13px;color:#526682;white-space:nowrap;font-weight:600;padding:5px}
+.rkLeave:hover{color:#a53a31}
+.rkTable{width:100%;border-collapse:collapse;text-align:right;table-layout:fixed;font-size:15px}
+.rkTable thead{color:#576985;background:#f7f9fc;font-size:14px}
+.rkTable thead th{height:43px;font-weight:500}
+.rkTable :is(th,td){padding:0 8px}
+.rkTable tr>:first-child{width:11%;text-align:center}
+.rkTable tr>:nth-child(2){width:35%;text-align:left}
+.rkTable tr>:last-child{width:21%;padding-right:26px}
+.rkTable tbody :is(td,th){height:67px;border-top:1px solid #edf1f8}
+.rkTable tbody th{font-weight:600}
+.rkTable td{color:#405372}
+.rkTable td small{font-size:12px}
+.rkTable td.primary{font-size:17px;font-weight:700;color:#245ada}
+.rkTable .rkYou{background:#f1f6ff}
+.rkIdentity{gap:10px;line-height:1.5;padding:9px 0}
+.rkIdentity bdi{overflow-wrap:anywhere;min-width:0}
+.rkIdentity em{border-radius:5px;color:#245ada;background:#dce9ff;font-size:12px;padding:1px 5px;font-style:normal}
+.rkMedal{--hi:#ffec9d;--mid:#ffca3e;--lo:#df8a0c;--ink:#824505;position:relative;display:inline-grid;place-items:center;width:28px;height:28px;margin-top:-4px;isolation:isolate;color:var(--ink)}
+.rkMedal.nth2{--hi:#f1f7ff;--mid:#ccdaec;--lo:#98adc8;--ink:#476583}
+.rkMedal.nth3{--hi:#ffe5d1;--mid:#ffbc8b;--lo:#de8453;--ink:#893e16}
+.rkMedal b{font-size:15px;font-weight:800;line-height:25px;text-align:center;border:1px solid var(--lo);box-shadow:inset 0 0 0 2px var(--hi);border-radius:50%;width:27px;height:27px;background:linear-gradient(140deg,var(--hi),var(--mid))}
+.rkMedal:before{content:"";z-index:-1;position:absolute;width:21px;height:18px;bottom:-4px;background:var(--lo);clip-path:polygon(15% 0,85% 0,100% 100%,50% 80%,0 100%)}
+.rkNumber{font-weight:600;color:#5c6e88}
+.rkPages{justify-content:center;gap:16px;color:#5b6f8c;font-size:14px;padding:11px 5px;border-top:1px solid var(--rk-line)}
+.rkPageBtn{padding:6px}
+.rkFoot{font-size:13px;color:var(--rk-sub);padding:15px 23px;gap:12px;border-top:1px solid var(--rk-line)}
+.rkEmpty,.rkLoading{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;margin:auto;padding:35px 22px;text-align:center;font-size:15px}
+.rkEmpty>div{display:grid;place-items:center;width:62px;height:62px;margin-bottom:15px;background:#e8f1ff;border-radius:19px;color:var(--blue);transform:rotate(-6deg)}
+.rkEmpty p,.rkLoading{color:var(--rk-sub)}
+.rkEmpty p{font-size:14px;max-width:335px;margin:5px auto 0;line-height:1.85}
+.rkEmpty .btn{margin-top:21px}
+.rkPoints{padding:22px 23px 18px}
+.rkLine a{font-size:14px}
+.rkGoal{font-size:13px;color:var(--rk-sub);margin:20px 0 8px}
+.rkGoal strong{color:var(--blue);font-size:14px}
+.rkProgress{background:#e6eefb;border-radius:7px;height:7px;overflow:hidden}
+.rkProgress span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#6b9aff,#275df0)}
+.rkSources{margin:18px 0 10px}
+.rkSources a{display:grid;grid-template-columns:30px minmax(80px,1fr) auto 42px;gap:9px;align-items:center;min-height:44px;font-size:14px}
+.rkSources b{font-weight:550}
+.rkSources span{background:#eaf1ff;color:#316de5;display:grid;place-items:center;border-radius:8px;width:30px;height:30px}
+.rkSources a:nth-child(2) span{background:#def7ef;color:#008169}
+.rkSources a:nth-child(3) span{background:#fff2df;color:#d26a14}
+.rkSources a:nth-child(4) span{background:#f2eaff;color:#7a4fd9}
+.rkSources a:hover,.rkNext:hover b{color:var(--blue)}
+.rkSources small{color:var(--rk-sub);font-size:13px}
+.rkSources strong{text-align:right}
+.rkPoints p{padding-top:13px;border-top:1px solid var(--rk-line);color:var(--rk-sub);font-size:13px;line-height:1.8}
+.rkNext.panel{padding:15px 22px;margin-top:15px;color:var(--blue);background:linear-gradient(105deg,#fff,#f3f8ff);gap:10px}
+.rkNext span{font-size:13px;gap:6px}
+.rkNext b{display:block;font-size:15px;color:var(--navy);margin-top:2px}
+.rkNext>svg{flex-shrink:0}
+#mast .search span{white-space:nowrap}
+@media(min-width:1311px){#mast .search{width:162px}}
+@media(max-width:1100px){
+ .rkGrid{gap:16px;grid-template-columns:minmax(0,1fr) 302px}
+ .rkPoints{padding:18px 16px}
+ .rkTable .extra:nth-child(3){display:none}
+ .rkTable tr>:first-child{width:14%}
+ .rkTable tr>:nth-child(2){width:42%}
+ .rkTable tr>:last-child{width:22%;padding-right:17px}
+ .rkTop{padding:0 17px}
+ .rkTabs{gap:20px}
+ .rkTabs button{font-size:15px;gap:5px}
+ .rkMine{max-width:70%}
+ .rkArt{width:29%;right:2%}
+ .rkBanner{padding:25px 28px}
+ .rkMine div+div{padding-left:18px}
+ .rkOpt{margin:14px}
+ .rkOpt.hasJoined p{display:block;margin:2px 0}
+}
+@media(max-width:930px){
+ .rkGrid{display:flex;flex-direction:column;align-items:stretch}
+ .rkBoard{min-height:355px;scroll-margin-top:19px}
+ .rkSide{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(200px,1fr);gap:18px;align-items:start}
+ .rkNext.panel{margin:0}
+ .rkTable .extra:nth-child(3){display:table-cell}
+ .rkTable tr>:first-child{width:11%}
+ .rkTable tr>:nth-child(2){width:35%}
+ .rkTable tr>:last-child{width:21%}
+ .rkMine{max-width:72%}
+ .rkMine dd{font-size:22px}
+ .rkMine .rkPlace{font-size:19px}
+ .rkMine div+div{padding-left:14px}
+ .rkArt{width:27%}
+}
+@media(max-width:700px){
+ .rankPage{padding-top:16px}
+ .rkBanner{padding:22px;min-height:0;border-radius:16px}
+ .rkArt{width:34%;max-width:166px;top:5px;right:8px;transform:none;height:auto}
+ .rkTitle{gap:9px}
+ .rkTitle span{font-size:11px;padding:1px 6px}
+ .rkWho{font-size:13px;gap:6px;max-width:68%;margin-top:7px}
+ .rkWho [data-sync-label],.rkWho .rkLocal{font-size:12px;max-width:54%;flex:none;overflow-wrap:anywhere}
+ .rkWho .hwFace,.rkWho img{width:22px;height:22px}
+ .rkMine{max-width:none;margin-top:27px}
+ .rkMine dt,.rkMine dd small{font-size:12px}
+ .rankPage h1{font-size:25px}
+ .rkSide{display:flex;flex-direction:column;align-items:stretch;gap:14px}
+ .rkGrid{margin-top:15px;gap:15px}
+ .rkPoints{padding:18px 20px}
+ .rkSources a{grid-template-columns:30px minmax(84px,1fr) auto 43px}
+ .rkFoot{padding:12px 15px;font-size:12px}
+ .rkTable .extra:nth-child(n){display:none}
+ .rkTable tr>:first-child{width:15%}
+ .rkTable tr>:nth-child(2){width:55%}
+ .rkTable tr>:last-child{width:30%}
+ .rkTable :is(th,td){padding:0 5px}
+ .rkTable tbody :is(td,th){height:58px}
+ .rkTable td.primary{font-size:16px}
+ .rkBoard{min-height:340px}
+ .rkTabs button{height:55px;font-size:15px}
+ .rkIdentity{font-size:14px;gap:7px}
+ .rkIdentity .hwFace{width:31px;height:31px}
+ .rkEmpty{padding:28px 19px}
+ .rkEmpty>div{width:50px;height:50px;border-radius:14px;margin-bottom:11px}
+ .rkEmpty h2,.rankPage h2{font-size:17px}
+ .rkEmpty .btn{margin-top:15px;min-height:40px;font-size:14px}
+ .rkEmpty p{max-width:270px}
+}
+@media(max-width:510px){
+ .rkBanner{padding:18px 15px 17px}
+ .rkArt{width:36%;right:0;top:7px}
+ .rkMine{margin-top:22px}
+ .rkMine div+div{padding-left:10px}
+ .rkMine dd{font-size:19px;white-space:nowrap;margin-top:5px}
+ .rkMine dd small{font-size:11px}
+ .rkMine .rkPlace{font-size:15px;white-space:normal}
+ .rkMine div:nth-child(2){min-width:0}
+ .rkMine div:nth-child(2) small{display:none}
+ .rkMine div{padding-right:1px}
+ .rkRefresh{width:30px;height:30px}
+ .rkTop{padding:0 14px}
+ .rkTabs{gap:clamp(13px,5vw,23px)}
+ .rkTabs button svg{display:none}
+ .rkFoot{font-size:11px;gap:5px;flex-wrap:wrap}
+ .rkOpt{margin:11px;gap:10px;padding:12px}
+ .rkOpt p,.rkLeave{font-size:12px}
+ .rkOpt .btn{padding:0 11px;min-height:35px;font-size:13px}
+ .rkOpt b{font-size:14px}
+ .rkIdentity .hwFace{width:28px;height:28px}
+ .rkTable tr>:last-child{padding-right:13px}
+ .rkTable thead{font-size:13px}
+}
+@media(max-width:360px){
+ .rankPage h1{font-size:21px}
+ .rkTabs button{font-size:14px}
+ .rkTabs{gap:13px}
+ .rkTop{padding:0 10px}
+ .rkMine div+div{padding-left:6px}
+ .rkMine dt{font-size:11px}
+ .rkMine dd{font-size:17px}
+ .rkMine .rkPlace{font-size:14px}
+ .rkBanner,.rkPoints{padding:15px 12px}
+ .rkWho{font-size:12px;max-width:70%}
+ .rkWho [data-sync-label],.rkWho .rkLocal{font-size:11px}
+ .rkFoot{padding:10px;justify-content:center}
+ .rkTable td.primary{font-size:14px}
+ .rkTable td small{font-size:11px}
+ .rkTable tr>:last-child{padding-right:9px}
+ .rkSources a{gap:7px;font-size:13px}
+}

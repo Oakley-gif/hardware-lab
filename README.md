@@ -14,6 +14,15 @@
 4. 用[图鉴](https://oakley-gif.github.io/hardware-lab/#parts)认识 39 种元件、功能模块与工具，做认图自测，用[随堂词典](https://oakley-gif.github.io/hardware-lab/#glossary)查询 243 个术语。按 `/` 可搜索知识点。用[阶段手册](https://oakley-gif.github.io/hardware-lab/#manual/1)记录实训，去[练习题库](https://oakley-gif.github.io/hardware-lab/#practice)和[每日一练](https://oakley-gif.github.io/hardware-lab/#daily)巩固。
 5. [我的学习](https://oakley-gif.github.io/hardware-lab/#me)汇总进度、收藏、笔记和成就。换设备或清除网站数据前，可以从「备份与恢复」导出 JSON 文件。备份包含学习记录和个人笔记，请妥善保管。原有课程链接和进度保持兼容。
 
+## 学习排行榜
+
+打开[排行榜](https://oakley-gif.github.io/hardware-lab/#rank)，在「综合积分」「完成课程」「实验达标」之间切换。游客能看自己的本机积分。登录后可以查看完整榜单，点「加入榜单」并获得积分后才会展示给其他登录学员。随时可以退出，学习进度保留。
+
+- 榜单按已同步的累计成绩排序，每页 20 人。两人并列第一时，下一名是第三。个人名次始终显示在页首。
+- 一次实验达标得 50 XP，通过该课随堂测验后再得 100 XP。每次排故成功得 50 XP，毕业设计通过得 500 XP。同一个项目不重复计分，当前总上限是 14,000 XP。
+- 榜单只分享参与者的站内昵称、头像、名次、积分和完成情况统计。笔记、答案、私信、邮箱和内部账号 ID 均不会出现在榜单中。
+- 数据库按同步记录中的项目编号去重计分。学员可导入进度备份，成绩仅供自学交流，不能用于认证或有奖竞赛。
+
 ## 登录与换设备
 
 1. 点右上角「登录」，选择**「使用 GitHub 登录」**，在 GitHub 完成授权。首次授权会创建站内账号。点头像进入「编辑资料」，可选一个头像并设置最多 24 个字符的社区昵称。
@@ -81,7 +90,7 @@
 
 静态课程由 GitHub Pages 托管，账号、学习记录与消息使用 Supabase。只体验课程和实验时可使用游客模式。要部署自己的站点，请使用自己的后端项目。
 
-1. 在 Supabase 选择免费方案。先检查[数据库初始化脚本](backend/setup.sql)中的 `hw_private.has_mod_role`，把原站作者的 GitHub 身份判断换成自己的，或移除该判断并只使用管理员名单。再在新项目的 SQL Editor 执行脚本。脚本创建数据表、行级访问策略、消息限流规则和实时消息发布配置。保持 `hw_private` 架构不对外暴露。
+1. 在 Supabase 选择免费方案。先检查[数据库初始化脚本](backend/setup.sql)中的 `hw_private.has_mod_role`，把原站作者的 GitHub 身份判断换成自己的，或移除该判断并只使用管理员名单。再在新项目的 SQL Editor 执行脚本。脚本创建数据表、行级访问策略、消息限流规则和实时消息发布配置。再执行[排行榜增量脚本](backend/leaderboard.sql)。已有基础表的项目只需执行增量脚本。保持 `hw_private` 和 `hw_rank` 架构不对外暴露。新增课程、排故或调整计分规则时，请同步更新排行榜脚本与网页中的计分逻辑。
 2. 按 [Supabase 的 GitHub 登录指南](https://supabase.com/docs/guides/auth/social-sign-in/auth-github)配置授权，在 GitHub 应用中填写 Supabase 提供的回调地址，并在 Supabase 中允许登录后返回站点的完整地址，包括 GitHub Pages 的仓库子目录。授权应用的密钥只保存在服务端。
 3. 在 `cloud.js` 的 `window.hardwareCloud` 中配置自己的项目地址、浏览器可公开的发布密钥和 GitHub 登录开关。前端文件随网站公开，切勿写入数据库密码、管理密钥或个人令牌。将站点发布到 GitHub Pages 后，用两个测试账号验证进度隔离、课程讨论和私信收发。
 4. 在 Supabase 查看数据库容量、实时连接和流量用量。免费额度与暂停条件以[官方定价说明](https://supabase.com/pricing)为准。实时连接中断时，聊天页会尝试定时刷新，也可手动刷新对话。
@@ -91,6 +100,7 @@
 ### 文件说明
 
 - `index.html`、`style.css`、`study.css` 和 `app.js` 管理页面、绘图和本地进度。阶段与小节由 `chapters` 指定，链接中的稳定编号与页面展示的课序分开。
+- `leaderboard.js`、`leaderboard.css` 和 `art/rank.svg` 提供排行榜和个人积分明细。
 - `account.js` 处理登录和个人资料，`cloudsync.js` 处理学习记录同步与冲突，`community.js` 和 `community.css` 提供聊天、课程讨论、私信与举报处理。Supabase 客户端随站点分发，详见[客户端许可](vendor/supabase-LICENSE.txt)。
 - `fundamentals.js`、`advanced.js`、`labs*.js` 和 `practice.js` 保留首版课程、实验和题目。`beginnings.js`、`loops.js`、`ports.js`、`passives.js`、`mos.js`、`flipflops.js`、`signals.js` 和 `board.js` 组织其余课程及对应互动内容。
 - `parts.js`、`glossary.js`、`lexicon.js` 和 `art/` 提供图鉴、词典与 SVG 插图。`calculators.js` 和 `engineering.js` 提供计算器、故障诊所和毕业设计。`drills.js`、`analysis-drills.js`、`devices.js` 和 `app.js` 提供 70 种变式计算题。`network.js` 和 `network.css` 提供三种电路的联动对照。
