@@ -4,13 +4,39 @@
 
 从电池、开关和小灯泡开始，先让电路接通，再理解电压、电流和元件的作用。9 个阶段共 88 节课，配有 88 个课内实验、88 道随堂测验和 176 道分层练习。入门无需购买开发板。
 
+**游客可以直接学习全部课程。** 登录后可同步学习记录，进入[交流大厅](https://oakley-gif.github.io/hardware-lab/#chat)或[第一课讨论区](https://oakley-gif.github.io/hardware-lab/#chat/lesson/31)。本站目前免费开放，没有付费会员、订阅或收款入口。
+
 ## 第一次怎么学
 
 1. 在[第 1 课](https://oakley-gif.github.io/hardware-lab/#lesson/31/1)点开三张元件图，认识各自的外形、符号和接法。切换开关，看看电流能否沿导线回到电池。
 2. 进入[手电筒实验](https://oakley-gif.github.io/hardware-lab/#lesson/31/2)，接好回线、闭合开关，再故意断开一处。尝试解释灯为什么灭了。
 3. 实验达标并答对随堂题，本课就会标记为完成。答错可以查看解释，回到原理或实验再试。每课另有基础、进阶各一道选做题。已有基础可用首页的 11 道起点测试题定位阶段。
 4. 用[图鉴](https://oakley-gif.github.io/hardware-lab/#parts)认识 39 种元件、功能模块与工具，做认图自测，用[随堂词典](https://oakley-gif.github.io/hardware-lab/#glossary)查询 243 个术语。按 `/` 可搜索知识点。用[阶段手册](https://oakley-gif.github.io/hardware-lab/#manual/1)记录实训，去[练习题库](https://oakley-gif.github.io/hardware-lab/#practice)和[每日一练](https://oakley-gif.github.io/hardware-lab/#daily)巩固。
-5. [我的学习](https://oakley-gif.github.io/hardware-lab/#me)汇总进度、收藏、笔记和成就。学习数据保存在当前浏览器，换设备或清除网站数据前先导出 JSON 备份。原有课程链接和进度保持兼容。
+5. [我的学习](https://oakley-gif.github.io/hardware-lab/#me)汇总进度、收藏、笔记和成就。换设备或清除网站数据前，可以从「备份与恢复」导出 JSON 文件。备份包含学习记录和个人笔记，请妥善保管。原有课程链接和进度保持兼容。
+
+## 登录与换设备
+
+1. 点右上角「登录」，选择**「使用 GitHub 登录」**，在 GitHub 完成授权。首次授权会创建站内账号。点头像进入「编辑资料」，可选一个头像并设置最多 24 个字符的社区昵称。
+2. 游客记录只在当前浏览器中保存，与各个登录账号分开。需要迁移时，在原设备上登录，点头像，选择**「导入本机游客记录」**。确认记录属于自己再导入。合并后原游客记录仍保留在本机。
+3. 换设备前，在[我的学习](https://oakley-gif.github.io/hardware-lab/#me)确认状态为**「已同步」**，再用同一个 GitHub 账号登录另一台设备。离线时的修改会在恢复连接后重试。需要主动检查时，点头像，选择「刷新云端进度」。
+4. 两台设备各有新记录时，选择**「合并两份」**可以保留双方的笔记和学习成果。相同实验的参数优先使用本机账号设置。选择覆盖前先导出备份，避免丢失另一份修改。
+
+共用设备上用完后，请点头像选择「退出此设备上的账号」。游客记录仍可由使用该浏览器的人查看。Verilog 编辑器里的临时修改需要单独下载或复制。
+
+## 交流、私信与举报
+
+- [交流大厅](https://oakley-gif.github.io/hardware-lab/#chat)适合讨论学习方法和硬件问题。点「课程讨论」可按课序或知识点查找讨论区。比如在[第一课](https://oakley-gif.github.io/hardware-lab/#chat/lesson/31)提问时，可以说明电池、开关和灯泡的接法，写出预期和实际现象。点「回复」可引用原消息。
+- 点「私信」可按昵称搜索同学，或从近期对话继续聊。遇到重名，请核对昵称旁的账号短标识。消息支持纯文本，每条最多 1000 个字符。发送间隔至少一秒，每分钟最多 30 条。
+- 可以删除自己发出的消息。发现骚扰或广告，请点对方消息下的「举报」并说明原因。举报私信前请留意，管理员会看到被举报的那条消息和举报理由。
+
+| 内容 | 站内可见范围 |
+| --- | --- |
+| 学习进度、错题、笔记、实训和项目草稿 | 仅对应账号本人可通过网站读取云端记录 |
+| 社区昵称、头像和账号标识 | 登录学员可查看。请勿将联系方式写进昵称 |
+| 交流大厅和课程讨论 | 所有登录学员可查看，包括历史消息 |
+| 一对一私信 | 收发双方可查看。接收方举报后，管理员可以查阅和删除该条消息，无法据此浏览其余私信 |
+
+以上范围指站内账号权限。聊天记录保存在服务端，私信未采用端到端加密。请勿发送密码、验证码或其他敏感资料。
 
 ## 课程路线
 
@@ -51,7 +77,21 @@
 
 静态网站无需构建。进入仓库目录执行 `python -m http.server 8000 --bind 127.0.0.1`，打开[本地站点](http://127.0.0.1:8000/)。部分浏览器会限制直接打开 HTML 时启动仿真 Worker。
 
+### 站点维护者
+
+静态课程由 GitHub Pages 托管，账号、学习记录与消息使用 Supabase。只体验课程和实验时可使用游客模式。要部署自己的站点，请使用自己的后端项目。
+
+1. 在 Supabase 选择免费方案。先检查[数据库初始化脚本](backend/setup.sql)中的 `hw_private.has_mod_role`，把原站作者的 GitHub 身份判断换成自己的，或移除该判断并只使用管理员名单。再在新项目的 SQL Editor 执行脚本。脚本创建数据表、行级访问策略、消息限流规则和实时消息发布配置。保持 `hw_private` 架构不对外暴露。
+2. 按 [Supabase 的 GitHub 登录指南](https://supabase.com/docs/guides/auth/social-sign-in/auth-github)配置授权，在 GitHub 应用中填写 Supabase 提供的回调地址，并在 Supabase 中允许登录后返回站点的完整地址，包括 GitHub Pages 的仓库子目录。授权应用的密钥只保存在服务端。
+3. 在 `cloud.js` 的 `window.hardwareCloud` 中配置自己的项目地址、浏览器可公开的发布密钥和 GitHub 登录开关。前端文件随网站公开，切勿写入数据库密码、管理密钥或个人令牌。将站点发布到 GitHub Pages 后，用两个测试账号验证进度隔离、课程讨论和私信收发。
+4. 在 Supabase 查看数据库容量、实时连接和流量用量。免费额度与暂停条件以[官方定价说明](https://supabase.com/pricing)为准。实时连接中断时，聊天页会尝试定时刷新，也可手动刷新对话。
+
+管理员登录后，在交流区打开**「举报处理」**，查看原因和对应消息，按需删除消息或限制发言，最后点「标为已处理」。禁言同时影响大厅、课程讨论和私信。可通过「私信」搜索昵称解除禁言。站点维护者可在 Supabase 的 `hw_private.moderators` 中增减站内用户 ID 来分配或收回版主权限。请先核实身份，昵称不能用作授权依据。
+
+### 文件说明
+
 - `index.html`、`style.css`、`study.css` 和 `app.js` 管理页面、绘图和本地进度。阶段与小节由 `chapters` 指定，链接中的稳定编号与页面展示的课序分开。
+- `account.js` 处理登录和个人资料，`cloudsync.js` 处理学习记录同步与冲突，`community.js` 和 `community.css` 提供聊天、课程讨论、私信与举报处理。Supabase 客户端随站点分发，详见[客户端许可](vendor/supabase-LICENSE.txt)。
 - `fundamentals.js`、`advanced.js`、`labs*.js` 和 `practice.js` 保留首版课程、实验和题目。`beginnings.js`、`loops.js`、`ports.js`、`passives.js`、`mos.js`、`flipflops.js`、`signals.js` 和 `board.js` 组织其余课程及对应互动内容。
 - `parts.js`、`glossary.js`、`lexicon.js` 和 `art/` 提供图鉴、词典与 SVG 插图。`calculators.js` 和 `engineering.js` 提供计算器、故障诊所和毕业设计。`drills.js`、`analysis-drills.js`、`devices.js` 和 `app.js` 提供 70 种变式计算题。`network.js` 和 `network.css` 提供三种电路的联动对照。
 - `devices.js` 与 `devices.css` 提供课程内嵌的互动实验。`extensions.js` 与 `extensions.css` 提供四个课内拓展。

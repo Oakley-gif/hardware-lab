@@ -15,12 +15,14 @@
 <link rel="stylesheet" href="network.css?v=5">
 <link rel="stylesheet" href="devices.css?v=5">
 <link rel="stylesheet" href="extensions.css?v=4">
+<link rel="stylesheet" href="account.css?v=6">
+<link rel="stylesheet" href="community.css?v=6">
 <link rel="preload" href="art/board.svg" as="image">
 </head>
 <body>
 <header id="mast"></header>
 <main id="app" tabindex="-1"></main>
-<footer><div class="wrap"><span>硬件研习社 <i>·</i> 进度保存在当前浏览器</span><div><button data-act="search">知识搜索</button><button data-act="sources">参考资料</button><button data-act="backup">进度备份</button></div></div></footer>
+<footer><div class="wrap"><span>硬件研习社 <i>·</i> <span id="accountStatus">进度保存在当前浏览器</span></span><div><button data-act="search">知识搜索</button><button data-act="sources">参考资料</button><button data-act="backup">进度备份</button></div></div></footer>
 <dialog id="modal" aria-labelledby="popTitle"></dialog>
 <div id="notice" role="status"></div>
 <noscript>请开启 JavaScript，开始你的第一节硬件实验课。</noscript>
@@ -48,6 +50,11 @@
 <script src="flipflops.js?v=4"></script>
 <script src="devices.js?v=5"></script>
 <script src="extensions.js?v=4"></script>
-<script src="app.js?v=5"></script>
+<script src="vendor/supabase-2.121.0.js"></script>
+<script src="cloud.js?v=6"></script>
+<script src="cloudsync.js?v=6"></script>
+<script src="account.js?v=6"></script>
+<script src="community.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

@@ -3,6 +3,7 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
 const main=$('#app'),dialog=$('#modal'),key='hw-study-v1'
 const icons={
+ chat:'M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-5 4v-4H3V5a1 1 0 0 1 1-1ZM8 9h8m-8 4h5',
  map:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16',
  lab:'M9 3h6M10 3v6L4 19q-.7 2 2 2h12q2.7 0 2-2L14 9V3M8 13h8M11 17h.1M14 18h.1',
  quiz:'M13 5H5Q3 5 3 7v12q0 2 2 2h12q2 0 2-2v-8M18 3l3 3-10 10-4 1 1-4zM16 5l3 3',
@@ -68,19 +69,68 @@ const artIndex=[1,2,3,6,4,4,3,5,6],stageArt=index=>{
  const i=index
  return [0,1,2,5,7,8].includes(i)?`<img src="art/stage${artIndex[i]}.svg" alt="">`:`<div class="stageArt">${atlas.art(({3:14,4:12,6:17})[i])}</div>`
 }
-const nav=[['home','map','学习路线'],['parts','chip','元件图鉴'],['labs','lab','实验室'],['practice','quiz','练习题库'],['me','chart','我的学习']]
+const nav=[['home','map','学习路线'],['parts','chip','元件图鉴'],['labs','lab','实验室'],['practice','quiz','练习题库'],['chat','chat','交流社区'],['me','chart','我的学习']]
 const defaults=()=>({done:[],lab:[],pass:[],wrong:[],right:[],stars:[],last:31,step:{},values:{},view:'grid',partStars:[],identify:[],solved:[],project:{},compare:{},notes:{},manual:{},nickname:'',revised:0,drills:{},quizWrong:[],calcWrong:[]})
 
-let saved=true,db=defaults(),ticker
-try{db={...db,...JSON.parse(localStorage.getItem(key)||'{}')}}catch{saved=false}
-function save(){try{localStorage.setItem(key,JSON.stringify(db))}catch{if(saved)toast('浏览器未允许保存，请在离开前导出进度');saved=false}}
+let saved=true,db=defaults(),ticker,storageKey=key,account,stopRoom,activeNav='home'
+// Guests and individual accounts use separate caches. Backups retain the original format.
+function readCache(k){
+ const raw=localStorage.getItem(k)
+ return raw?validateProgress({...defaults(),...JSON.parse(raw)}):null
+}
+function change(userId){
+ if(stopRoom){stopRoom();stopRoom=null}
+ storageKey=userId?key+':'+userId:key
+ saved=true
+ db=defaults()
+ try{db=readCache(storageKey)||db}catch{saved=false}
+}
+function guest(){
+ try{return readCache(key)}catch{return null}
+}
+function writeCache(){
+ try{localStorage.setItem(storageKey,JSON.stringify(db));saved=true}
+ catch{if(saved)toast('此浏览器未能保存进度，请及时导出备份');saved=false}
+}
+function save(){
+ writeCache()
+ account?.save()
+}
+function applySnapshot(data){
+ let next
+ try{next=validateProgress(data)}catch{return false}
+ // The project editor keeps a reference to its draft while a cloud pull is pending.
+ if(location.hash.split('/')[0]==='#project'){
+  Object.assign(db.project,{notes:[],answers:[],checked:[],score:null,passed:false},next.project)
+  next.project=db.project
+ }
+ Object.assign(db,next)
+ return true
+}
+function replace(data){
+ if(!applySnapshot(data))return false
+ writeCache()
+ redraw(false)
+ return true
+}
+function redraw(full=false){
+ if(full){route();return}
+ if(!$('#mast nav'))return
+ head(activeNav)
+ if(!dialog.open){
+  if(!location.hash||location.hash==='#home')home()
+  else if(location.hash==='#me')dashboard()
+ }
+}
 function add(arr,n){if(!arr.includes(n))arr.push(n)}
 function remove(arr,n){if(arr.includes(n))arr.splice(arr.indexOf(n),1)}
 function toast(t){clearTimeout(ticker);$('#notice').textContent=t;$('#notice').classList.add('show');ticker=setTimeout(()=>$('#notice').classList.remove('show'),2500)}
 const current=()=>!db.done.includes(db.last)?db.last:[...routeIds.slice(pos(db.last)),...routeIds.slice(0,pos(db.last))].find(n=>!db.done.includes(n))||30
 function progress(v,max){return `<div class="bar"><b style="width:${100*v/max}%"></b></div>`}
 function head(active){
- $('#mast').innerHTML=`<div class="wrap top"><a href="#home" class="logo"><img src="art/logo.svg" width="39" height="39" alt="">硬件研习社</a><nav>${nav.map(([id,icon,name])=>`<a href="#${id}" ${active===id?'aria-current="page"':''}>${ic(icon,20)}${name}</a>`).join('')}</nav><div class="tools"><button class="search" data-act="search" aria-label="搜索课程、实验和术语">${ic('search')}<span>搜索知识点</span><kbd>/</kbd></button><button class="avatar" data-act="profile" aria-label="学习档案"><img src="art/avatar.svg" width="38" alt="">${ic('down',14)}</button></div></div>`
+ activeNav=active
+ $('#mast').innerHTML=`<div class="wrap top"><a href="#home" class="logo"><img src="art/logo.svg" width="39" height="39" alt="">硬件研习社</a><nav>${nav.map(([id,icon,name])=>`<a href="#${id}" ${active===id?'aria-current="page"':''}>${ic(icon,20)}${name}</a>`).join('')}</nav><div class="tools"><button class="search" data-act="search" aria-label="搜索课程、实验和术语">${ic('search')}<span>搜索知识点</span><kbd>/</kbd></button>${account.header()}</div></div>`
+ account.changed()
 }
 function hero(){
  const n=current(),active=db.step[n]||db.done.length||db.last!==31
@@ -310,7 +360,7 @@ function glossary(stage){
 }
 
 function noteOf(n){
- pop('第 '+serial(n)+' 课 · 笔记',`<p>${esc(courses[n-1].title)}</p><textarea id="myNote" maxlength="3000" placeholder="试着写下这节课的关键现象、原因和还想验证的问题。">${esc(db.notes[n]||'')}</textarea><div class="between"><small>自动保存在本机</small><button class="btn" data-act="close">完成</button></div>`)
+ pop('第 '+serial(n)+' 课 · 笔记',`<p>${esc(courses[n-1].title)}</p><textarea id="myNote" maxlength="3000" placeholder="试着写下这节课的关键现象、原因和还想验证的问题。">${esc(db.notes[n]||'')}</textarea><div class="between"><small>${account.active()?'<span data-sync-label>自动保存到当前账号</span>':'自动保存在本机'}</small><button class="btn" data-act="close">完成</button></div>`)
  $('#myNote').oninput=e=>{db.notes[n]=e.target.value;save()};$('#myNote').focus()
 }
 function writeout(label,body){
@@ -345,7 +395,12 @@ function manual(i,section=1){
  main.innerHTML=`<div class="wrap sub narrow">${titleBar('阶段实训','完成每项记录，形成自己的实验手册。没有实物时，可以记录站内仿真结果。','<button class="btn secondary" id="downloadNotes">导出全部记录</button>')}<div class="filters">${stages.map((s,k)=>`<a href="#manual/${stagePath(k)}" class="${k===i?'active':''}">${s}</a>`).join('')}</div>${tabs}<section class="panel workbook"><div class="mini">阶段 ${num(i+1)} · ${stages[i]}</div><h2>${records[j][0]}</h2>${example?`<a class="link" href="${jumpToLab(example)}">回到第 ${serial(example)} 课动手验证 ${ic('arrow',16)}</a>`:''}${notes.map((v,k)=>`<label>${k+1}. ${records[j][k+1]}<textarea maxlength="2000" data-line="${k}" placeholder="在此记录，自动保存">${esc(v)}</textarea></label>`).join('')}<div class="between"><span id="counter"></span><a class="link" href="#labs/${stagePath(i)}">去做阶段实验 ${ic('arrow')}</a></div></section></div>`
  const tally=()=>$('#counter').textContent='已记录 '+notes.filter(x=>x.trim()).length+' / 3 项'
  tally()
- $$('[data-line]').forEach(b=>b.oninput=()=>{notes[+b.dataset.line]=b.value;db.manual[key]=notes;save();tally()})
+ $$('[data-line]').forEach(b=>b.oninput=()=>{
+  const latest=db.manual[key]||notes
+  latest[+b.dataset.line]=b.value
+  notes.splice(0,3,...latest)
+  db.manual[key]=notes;save();tally()
+ })
  $('#downloadNotes').onclick=exportNotes
 }
 function exportNotes(){
@@ -356,7 +411,7 @@ function exportNotes(){
 function awards(){
  const badges=[['起步',db.done.length>0,'完成一课'],['识件能手',db.identify.length>=5,'认出 5 种元件'],['实验达人',db.lab.length===total,'通过全部实验'],['认真订正',db.revised>0,'订正一道错题'],['排故专家',db.solved.length===6,'完成六次排故'],['交付首板',db.project.passed,'通过毕业设计'],...stages.map((t,i)=>[t,group(i).every(n=>db.done.includes(n)),'完成阶段 '+num(i+1)])]
  const xp=db.done.length*100+db.lab.length*50+db.solved.length*50+(db.project.passed?500:0)
- return `<section class="panel accomplishments"><div class="between"><div><div class="mini">${ic('trophy')}成就中心 · LV.${num(1+Math.floor(xp/600))}</div><h2>${esc(db.nickname||'硬件学习者')} <button class="link" data-act="nickname">编辑昵称</button></h2></div><div><h3>${xp} XP</h3><small>${badges.filter(b=>b[1]).length} / ${badges.length} 枚徽章</small></div></div><p>每课完成 +100 XP，每个实验或排故 +50 XP，毕业设计通过 +500 XP。每项只计一次。</p><div class="badgeGrid">${badges.map(([t,b,h])=>`<div class="${b?'got':''}">${ic(b?'trophy':'target',23)}<b>${t}</b><small>${b?'已获得':h}</small></div>`).join('')}</div></section>`
+ return `<section class="panel accomplishments"><div class="between"><div><div class="mini">${ic('trophy')}成就中心 · LV.${num(1+Math.floor(xp/600))}</div><h2>${esc(account.active()?account.name():db.nickname||'硬件学习者')} <button class="link" data-act="nickname">编辑昵称</button></h2></div><div><h3>${xp} XP</h3><small>${badges.filter(b=>b[1]).length} / ${badges.length} 枚徽章</small></div></div><p>每课完成 +100 XP，每个实验或排故 +50 XP，毕业设计通过 +500 XP。每项只计一次。</p><div class="badgeGrid">${badges.map(([t,b,h])=>`<div class="${b?'got':''}">${ic(b?'trophy':'target',23)}<b>${t}</b><small>${b?'已获得':h}</small></div>`).join('')}</div></section>`
 }
 function notebook(){
  const ids=routeIds.filter(n=>db.notes[n]?.trim())
@@ -467,7 +522,7 @@ function lesson(n,s){
  <h1>${esc(c.title)}</h1><p class="goal">${esc(c.goal)}</p>
  <div class="steps">${['学原理','动手实验','随堂测验'].map((t,j)=>`<a href="${permalink(n,j+1)}" aria-current="${s===j?'step':'false'}"><span>${[false,db.lab.includes(n),db.pass.includes(n)][j]?ic('check',14):j+1}</span>${t}</a>`).join('')}</div>
  ${s===0?explain(n):s===1?'<div id="experiment"></div>':'<div id="quiz"></div>'}
- ${s===0?`<div class="sheetLinks">${toolsById[n]?`<a href="#tools/${toolsById[n]}">${ic('bolt',16)}打开配套计算器</a>`:''}<a href="${manualFor(n)}">${ic('book',16)}阶段实训</a><a href="#glossary/${stagePath(i)}">${ic('search',16)}随堂词典</a></div>`:''}
+ <div class="sheetLinks"><a href="#chat/lesson/${n}">${ic('chat',16)}本课讨论</a>${s===0?`${toolsById[n]?`<a href="#tools/${toolsById[n]}">${ic('bolt',16)}打开配套计算器</a>`:''}<a href="${manualFor(n)}">${ic('book',16)}阶段实训</a><a href="#glossary/${stagePath(i)}">${ic('search',16)}随堂词典</a>`:''}</div>
  <div class="between lessonNav"><a href="${s?permalink(n,s):!prevId(n)?'#home':permalink(prevId(n),1)}" class="link">${ic('left',16)}${s?['','学原理','动手实验'][s]:!prevId(n)?'学习路线':'上一课'}</a>
  ${s<2?`<a id="nextLink" class="btn" href="${permalink(n,s+2)}">${s?'<span id="labBtn">进入测验</span>':'动手做实验'}${ic('arrow',18)}</a>`:`<div id="quizNext"></div>`}</div></div></div></div>`
  const asideList=$('aside .rows')
@@ -620,7 +675,8 @@ function exercise(type,section,level){
 }
 function dashboard(){
  const n=current(),complete=db.done.length===total
- main.innerHTML=`<div class="wrap sub">${titleBar('我的学习',saved?'你的课程、实验和练习记录保存在本机浏览器。':'此浏览器无法保存进度，离开前请导出备份。',`<button data-act="backup" class="btn secondary">${ic('save')}备份与恢复</button>`)}
+ main.innerHTML=`<div class="wrap sub">${titleBar('我的学习',saved?'查看课程、实验、错题与实训记录。':'此浏览器无法保存进度，离开前请导出备份。',`<button data-act="backup" class="btn secondary">${ic('save')}备份与恢复</button>`)}
+ ${account.panel()}
  <div class="panel stats">${[['完成课程',db.done.length,total],['实验达标',db.lab.length,total],['练习答对',db.right.length,bank.length],['待复习',db.wrong.length,bank.length]].map(([t,v,m],i)=>`<a href="${['#home','#labs','#practice','#practice/wrong'][i]}"><div class="between">${t} ${ic('right',17)}</div><h2>${v}<small> / ${m}</small></h2>${progress(v,m)}</a>`).join('')}</div>
  <div class="panel resume between"><div><div class="mini">${ic(complete?'trophy':'flag')}${complete?'全部课程已完成':'接下来学'}</div><h3>${complete?'再挑战一次 UART 发送器':serial(n)+' · '+courses[n-1].title}</h3><p>${courses[n-1].goal}</p></div><a class="btn" href="#lesson/${n}">${complete?'回顾项目':'继续学习'} ${ic('arrow',16)}</a></div>
  <div class="duo"><div class="panel"><h3>阶段进度</h3>${stages.map((s,i)=>{
@@ -687,7 +743,50 @@ function lookup(showWords=false){
  $$('#categories button').forEach(b=>b.onclick=()=>{filter=+b.dataset.filter;find()})
  input.oninput=find;input.focus();find()
 }
+function validateProgress(data){
+ const next=defaults(),valid=(n,lo=1,hi=total)=>Number.isInteger(n)&&n>=lo&&n<=hi
+ if(!data||!valid(data.last))throw Error()
+ for(const k of ['lab','pass','wrong','right','stars']){
+ const isQ=['wrong','right'].includes(k)
+ if(!Array.isArray(data[k])||!data[k].every(n=>isQ?valid(n,0,bank.length-1):valid(n)))throw Error()
+ next[k]=[...new Set(data[k])]
+ }
+ next.done=next.lab.filter(n=>next.pass.includes(n));next.last=data.last;next.view=data.view==='list'?'list':'grid'
+ for(let n=1;n<=total;n++){
+ if(valid(data.step?.[n],1,3))next.step[n]=data.step?.[n]
+ let v=data.values?.[n],c=labs[n-1].controls
+ if(n===4&&Array.isArray(v)&&v.length===3)v=[...v,0]
+ if(Array.isArray(v)&&v.length===c.length&&v.every((x,i)=>{
+ const [,u,lo,hi,step]=c[i]
+ return Array.isArray(u)?valid(x,0,u.length-1):Number.isFinite(x)&&x>=lo&&x<=hi&&Math.abs((x-lo)/step-Math.round((x-lo)/step))<1e-6
+ }))next.values[n]=v
+ }
+ for(const [k,m] of [['solved',6],['identify',atlas.items.length],['partStars',atlas.items.length],['quizWrong',total]])if(Array.isArray(data[k]))next[k]=[...new Set(data[k].filter(x=>valid(x,1,m)))]
+ if(data.project&&typeof data.project==='object'&&!Array.isArray(data.project)){
+  const p=data.project
+  if(Array.isArray(p.notes))next.project.notes=p.notes.slice(0,4).map(s=>typeof s==='string'?s.slice(0,1500):null)
+  if(Array.isArray(p.answers))next.project.answers=p.answers.slice(0,12).map(s=>typeof s==='string'?s.slice(0,24):null)
+  if(Array.isArray(p.checked))next.project.checked=p.checked.slice(0,12).map(s=>s===true)
+  if(p.score===null||valid(p.score,0,12))next.project.score=p.score
+  if(typeof p.passed==='boolean')next.project.passed=p.passed&&p.score===12
+ }
+ for(let i=1;i<=7;i++){
+  const vals=data.compare?.[i]
+  if(Array.isArray(vals)&&vals.length<=16&&vals.every(Number.isFinite))next.compare[i]=vals
+ }
+ if(typeof data.nickname==='string')next.nickname=data.nickname.slice(0,20)
+ if(valid(data.revised,0,999999))next.revised=data.revised
+ if(Array.isArray(data.calcWrong))next.calcWrong=data.calcWrong.filter(t=>Array.isArray(t)&&valid(t[0],0,drills.length-1)&&valid(t[1],0,1e9))
+ for(let j=0;j<=records.length;j++){
+ const m=data.manual?.[j]
+ if(Array.isArray(m)&&m.length===3&&m.every(t=>typeof t==='string'))next.manual[j]=m.map(t=>t.slice(0,2000))
+ if(valid(data.drills?.[j],0,1e6))next.drills[j]=data.drills[j]
+ }
+ for(let j=1;j<=total;j++)if(typeof data.notes?.[j]==='string')next.notes[j]=data.notes[j].slice(0,3000)
+ return next
+}
 function backup(){
+ const destination=storageKey
  pop('备份与恢复',`<p>将课程、笔记、实训、元件收藏、错题和项目记录保存为 JSON。换设备时，可以在新浏览器中导入。代码编辑器里的临时修改请另行复制。</p><div class="actions"><button class="btn" id="export">${ic('save')}导出进度</button><button class="btn secondary" id="import">导入备份</button><input type="file" hidden id="file" accept=".json"></div><div id="importInfo" role="status"></div>`)
  $('#export').onclick=()=>{
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify({format:key,data:db})],{type:'application/json'}))
@@ -698,37 +797,12 @@ function backup(){
  const file=e.target.files[0],info=$('#importInfo')
  if(!file)return
  try{
- if(file.size>1e6)throw Error()
- const {format,data}=JSON.parse(await file.text()),next=defaults(),valid=(n,lo=1,hi=total)=>Number.isInteger(n)&&n>=lo&&n<=hi
- if(format!==key||!valid(data.last))throw Error()
- for(const k of ['lab','pass','wrong','right','stars']){
- const isQ=['wrong','right'].includes(k)
- if(!Array.isArray(data[k])||!data[k].every(n=>isQ?valid(n,0,bank.length-1):valid(n)))throw Error()
- next[k]=[...new Set(data[k])]
- }
- next.done=next.lab.filter(n=>next.pass.includes(n));next.last=data.last;next.view=data.view==='list'?'list':'grid'
- for(let n=1;n<=total;n++){
- if(valid(data.step[n],1,3))next.step[n]=data.step[n]
- let v=data.values[n],c=labs[n-1].controls
- if(n===4&&Array.isArray(v)&&v.length===3)v=[...v,0]
- if(Array.isArray(v)&&v.length===c.length&&v.every((x,i)=>{
- const [,u,lo,hi,step]=c[i]
- return Array.isArray(u)?valid(x,0,u.length-1):Number.isFinite(x)&&x>=lo&&x<=hi&&Math.abs((x-lo)/step-Math.round((x-lo)/step))<1e-6
- }))next.values[n]=v
- }
- for(const [k,m] of [['solved',6],['identify',atlas.items.length],['partStars',atlas.items.length],['quizWrong',total]])if(Array.isArray(data[k]))next[k]=[...new Set(data[k].filter(x=>valid(x,1,m)))]
- for(const k of ['project','compare'])if(data[k]&&typeof data[k]==='object'&&!Array.isArray(data[k]))next[k]=data[k]
- if(typeof data.nickname==='string')next.nickname=data.nickname.slice(0,20)
- if(valid(data.revised,0,999999))next.revised=data.revised
- if(Array.isArray(data.calcWrong))next.calcWrong=data.calcWrong.filter(t=>Array.isArray(t)&&valid(t[0],0,drills.length-1)&&valid(t[1],0,1e9))
- for(let j=0;j<=records.length;j++){
- const m=data.manual?.[j]
- if(Array.isArray(m)&&m.length===3&&m.every(t=>typeof t==='string'))next.manual[j]=m.map(t=>t.slice(0,2000))
- if(valid(data.drills?.[j],0,1e6))next.drills[j]=data.drills[j]
- }
- for(let j=1;j<=total;j++)if(typeof data.notes?.[j]==='string')next.notes[j]=data.notes[j].slice(0,3000)
- info.innerHTML=`<p>备份中已完成 ${next.done.length} 课。确认后将覆盖本浏览器的学习进度。</p><button class="btn" id="restore">确认恢复</button>`
- $('#restore').onclick=()=>{db=next;save();dialog.close();go('#me');toast('学习进度已恢复')}
+ if(file.size>2*1024*1024)throw Error()
+ const {format,data}=JSON.parse(await file.text())
+ if(format!==key||!info.isConnected||storageKey!==destination)throw Error()
+ const next=validateProgress(data)
+ info.innerHTML=`<p>备份中已完成 ${next.done.length} 课。${account.active()?'确认后将覆盖当前账号的学习进度并同步到云端。':'确认后将覆盖本浏览器的游客学习进度。'}</p><button class="btn" id="restore">确认恢复</button>`
+ $('#restore').onclick=()=>{if(storageKey!==destination)return;db=next;save();dialog.close();go('#me');toast('学习进度已恢复')}
  }catch{info.textContent='无法读取这个备份，请选择从本站导出的 JSON 文件。'}
  }
 }
@@ -754,10 +828,12 @@ function sources(){
  pop('参考资料',`<p>课程围绕元器件、电源、接口、单板与数字设计展开。练习按知识点原创编写，用于自测。实验使用简化模型，实物设计请查阅具体器件的数据手册。</p><div class="sources">${refs.map(([t,u])=>`<a href="${u}" rel="noopener noreferrer" target="_blank">${t}${ic('arrow',16)}</a>`).join('')}</div>`)
 }
 function profile(){
- pop('学习档案',`<div class="profile"><img src="art/avatar.svg" width="62" alt=""><div><h3>已完成 ${db.done.length} / ${total} 课</h3>${progress(db.done.length,total)}</div></div><div class="sources"><a href="#awards">成就中心 ${ic('trophy')}</a><a href="#me">我的学习 ${ic('right')}</a><button data-act="glossary">术语词典 ${ic('book')}</button><a href="#practice/wrong">错题本（${db.wrong.length}） ${ic('quiz')}</a><button data-act="backup">备份与恢复 ${ic('save')}</button></div>`)
+ if(account.active())return account.show()
+ pop('游客学习档案',`<div class="profile"><img src="art/avatar.svg" width="62" alt=""><div><h3>已完成 ${db.done.length} / ${total} 课</h3>${progress(db.done.length,total)}</div></div><div class="sources"><button data-act="login">登录并同步进度 ${ic('arrow')}</button><a href="#awards">成就中心 ${ic('trophy')}</a><a href="#me">我的学习 ${ic('right')}</a><button data-act="glossary">术语词典 ${ic('book')}</button><a href="#practice/wrong">错题本（${db.wrong.length}） ${ic('quiz')}</a><button data-act="backup">备份与恢复 ${ic('save')}</button></div>`)
 }
 function go(hash){if(location.hash===hash)route();else location.hash=hash}
 function route(){
+ if(stopRoom){stopRoom();stopRoom=null}
  if(dialog.open)dialog.close()
  const alias=({network:71,mos:75,flipflop:83})[location.hash.slice(1)]
  if(Number.isInteger(alias))history.replaceState(null,'',jumpToLab(alias))
@@ -766,7 +842,15 @@ function route(){
  head(active[0]);document.title=(p==='lesson'&&valid?courses[n-1].title:({clinic:'故障诊所',project:'温度记录板',manual:'阶段实训',tools:'工程计算器',daily:'每日一练',glossary:'随堂词典',awards:'成就中心'}[p]||active[2]))+' · 硬件研习社'
  const ctx={db,save,ic,esc,toast,pop,lessonLink:id=>permalink(id,1)}
  const stage=stageOrder(a)
- if(p==='parts')atlas.mount(main,a,ctx)
+ if(p==='chat'){
+  let room
+  if(['#chat','#chat/','#chat/lobby'].includes(location.hash))room='lobby'
+  else if(a==='lesson'&&c===undefined&&/^[1-9]\d*$/.test(b)&&routeIds.includes(+b))room='lesson:'+b
+  else if(a==='dm'&&c===undefined&&/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(b))room='dm:'+b.toLowerCase()
+  if(!room)main.innerHTML='<div class="wrap sub"><div class="panel workbook"><h2>无法打开这个对话</h2><p>请检查链接，或重新选择聊天对象。</p><a class="link" href="#chat">返回交流大厅</a></div></div>'
+  else stopRoom=window.community.mount(main,room,{...ctx,...account.chat(),go,lessons:routeIds.map(id=>({id,serial:serial(id),title:courses[id-1].title}))})
+ }
+ else if(p==='parts')atlas.mount(main,a,ctx)
  else if(p==='tools')calculators.mount(main,a,ctx)
  else if(p==='clinic'||p==='project')engineering[p](main,a,ctx)
  else if(p==='glossary')glossary(stage)
@@ -792,6 +876,7 @@ document.addEventListener('click',async e=>{
  if(b.dataset.device)return lookPart(+b.dataset.device)
  if(b.dataset.note)return noteOf(+b.dataset.note)
  if(b.dataset.act==='nickname'){
+ if(account.active())return account.edit()
  pop('编辑昵称','<input class="nick" placeholder="硬件学习者" maxlength="20" aria-label="昵称"><button class="btn" id="setNick">保存</button>')
  $('.nick').value=db.nickname
  $('#setNick').onclick=()=>{db.nickname=$('.nick').value.trim();save();dialog.close();dashboard()}
@@ -811,13 +896,20 @@ document.addEventListener('click',async e=>{
  else if(act==='diagnose')diagnose()
  else if(act==='backup')backup()
  else if(act==='sources')sources()
+ else if(act==='login')account.login()
  else if(act==='profile')profile()
  else if(act.startsWith('part'))lookPart(({1:2,4:4,21:22})[+act.slice(4)])
 })
 dialog.onclick=e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}}
 document.onkeydown=e=>{if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!dialog.open&&!e.target.closest('input,textarea,[contenteditable]')){e.preventDefault();lookup()}}
 window.addEventListener('hashchange',route)
-window.addEventListener('storage',e=>{if(e.key===key&&e.newValue){try{db={...db,...JSON.parse(e.newValue)};if(['','#home','#me','#practice'].includes(location.hash))route()}catch{}}})
+window.addEventListener('storage',e=>{
+ if(e.key!==storageKey||!e.newValue)return
+ try{
+  if(applySnapshot(JSON.parse(e.newValue)))redraw(false)
+ }catch{}
+})
 history.scrollRestoration='manual'
-route()
+account=window.hwAccount({pop,toast,esc,ic,change,replace,read:()=>db,guest,redraw,go})
+account.boot()
 })()
