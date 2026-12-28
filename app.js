@@ -72,13 +72,14 @@ const artIndex=[1,2,3,6,4,4,3,5,6],stageArt=index=>{
 const nav=[['home','map','学习路线'],['parts','chip','元件图鉴'],['labs','lab','实验室'],['practice','quiz','练习题库'],['chat','chat','交流社区'],['rank','trophy','排行榜'],['me','chart','我的学习']]
 const defaults=()=>({done:[],lab:[],pass:[],wrong:[],right:[],stars:[],last:31,step:{},values:{},view:'grid',partStars:[],identify:[],solved:[],project:{},compare:{},notes:{},manual:{},nickname:'',revised:0,drills:{},quizWrong:[],calcWrong:[]})
 
-let saved=true,db=defaults(),ticker,storageKey=key,account,stopRoom,activeNav='home'
+let saved=true,db=defaults(),ticker,storageKey=key,account,inbox,stopRoom,activeNav='home'
 // Guests and individual accounts use separate caches. Backups retain the original format.
 function readCache(k){
  const raw=localStorage.getItem(k)
  return raw?validateProgress({...defaults(),...JSON.parse(raw)}):null
 }
 function change(userId){
+ inbox?.stop();inbox=null
  if(stopRoom){stopRoom();stopRoom=null}
  storageKey=userId?key+':'+userId:key
  saved=true
@@ -130,7 +131,9 @@ function progress(v,max){return `<div class="bar"><b style="width:${100*v/max}%"
 const shortNav={home:'路线',parts:'图鉴',labs:'实验',practice:'练习',chat:'交流',rank:'排行',me:'我的'}
 function head(active){
  activeNav=active
- $('#mast').innerHTML=`<div class="wrap top"><a href="#home" class="logo"><img src="art/logo.svg" width="39" height="39" alt="">硬件研习社</a><nav>${nav.map(([id,icon,name])=>`<a href="#${id}" aria-label="${name}" ${active===id?'aria-current="page"':''}>${ic(icon,20)}<span class="navFull">${name}</span><span class="navShort" aria-hidden="true">${shortNav[id]}</span></a>`).join('')}</nav><div class="tools"><button class="search" data-act="search" aria-label="搜索课程、实验和术语">${ic('search')}<span>搜索知识点</span><kbd>/</kbd></button>${account.header()}</div></div>`
+ if(!inbox&&account.active())inbox=window.makeDMInbox({...account.chat(),ic,esc,pop,toast,go})
+ $('#mast').innerHTML=`<div class="wrap top"><a href="#home" class="logo"><img src="art/logo.svg" width="39" height="39" alt="">硬件研习社</a><nav>${nav.map(([id,icon,name])=>`<a href="#${id}" aria-label="${name}" ${active===id?'aria-current="page"':''}>${ic(icon,20)}<span class="navFull">${name}</span><span class="navShort" aria-hidden="true">${shortNav[id]}</span></a>`).join('')}</nav><div class="tools"><button class="search" data-act="search" aria-label="搜索课程、实验和术语">${ic('search')}<span>搜索知识点</span><kbd>/</kbd></button>${inbox?.button()||''}${account.header()}</div></div>`
+ inbox?.paintHeader()
  account.changed()
 }
 function hero(){
@@ -832,7 +835,13 @@ function profile(){
  if(account.active())return account.show()
  pop('游客学习档案',`<div class="profile"><img src="art/avatar.svg" width="62" alt=""><div><h3>已完成 ${db.done.length} / ${total} 课</h3>${progress(db.done.length,total)}</div></div><div class="sources"><button data-act="login">登录并同步进度 ${ic('arrow')}</button><a href="#awards">成就中心 ${ic('trophy')}</a><a href="#rank">学习排行榜 ${ic('chart')}</a><a href="#me">我的学习 ${ic('right')}</a><button data-act="glossary">术语词典 ${ic('book')}</button><a href="#practice/wrong">错题本（${db.wrong.length}） ${ic('quiz')}</a><button data-act="backup">备份与恢复 ${ic('save')}</button></div>`)
 }
-function go(hash){if(location.hash===hash)route();else location.hash=hash}
+function go(hash){
+ if(location.hash!==hash){location.hash=hash;return}
+ // Opening a notification in the current conversation should keep the draft.
+ const jump=hash.startsWith('#chat/dm/')&&$('.hwc-jump')
+ if(jump){jump.click();return}
+ route()
+}
 function route(){
  if(stopRoom){stopRoom();stopRoom=null}
  if(dialog.open)dialog.close()
@@ -841,6 +850,7 @@ function route(){
  const [p,a,b,c]=location.hash.slice(1).split('/'),n=Number(a),valid=Number.isInteger(n)&&n>=1&&n<=total
  const active=nav.find(x=>x[0]===({daily:'practice',clinic:'labs',tools:'labs',glossary:'parts',manual:'me',project:'me',awards:'me'}[p]||p))||nav[0]
  head(active[0]);document.title=(p==='lesson'&&valid?courses[n-1].title:({clinic:'故障诊所',project:'温度记录板',manual:'阶段实训',tools:'工程计算器',daily:'每日一练',glossary:'随堂词典',awards:'成就中心'}[p]||active[2]))+' · 硬件研习社'
+ inbox?.paintHeader()
  const ctx={db,save,ic,esc,toast,pop,lessonLink:id=>permalink(id,1)}
  const stage=stageOrder(a)
  if(p==='rank'){
@@ -850,11 +860,11 @@ function route(){
  }
  else if(p==='chat'){
   let room
-  if(['#chat','#chat/','#chat/lobby'].includes(location.hash))room='lobby'
+  if(['#chat','#chat/','#chat/lobby','#chat/inbox'].includes(location.hash))room='lobby'
   else if(a==='lesson'&&c===undefined&&/^[1-9]\d*$/.test(b)&&routeIds.includes(+b))room='lesson:'+b
   else if(a==='dm'&&c===undefined&&/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(b))room='dm:'+b.toLowerCase()
   if(!room)main.innerHTML='<div class="wrap sub"><div class="panel workbook"><h2>无法打开这个对话</h2><p>请检查链接，或重新选择聊天对象。</p><a class="link" href="#chat">返回交流大厅</a></div></div>'
-  else stopRoom=window.community.mount(main,room,{...ctx,...account.chat(),go,lessons:routeIds.map(id=>({id,serial:serial(id),title:courses[id-1].title}))})
+  else stopRoom=window.community.mount(main,room,{...ctx,...account.chat(),go,inbox,openInbox:location.hash==='#chat/inbox',lessons:routeIds.map(id=>({id,serial:serial(id),title:courses[id-1].title}))})
  }
  else if(p==='parts')atlas.mount(main,a,ctx)
  else if(p==='tools')calculators.mount(main,a,ctx)
@@ -877,7 +887,14 @@ function route(){
 }
 document.addEventListener('click',async e=>{
  const a=e.target.closest('a'),b=e.target.closest('button')
- if(a&&a.hash&&a.getAttribute('href').startsWith('#')&&!a.target&&!e.ctrlKey&&!e.metaKey){if(dialog.open)dialog.close();if(a.hash===location.hash){e.preventDefault();route()}}
+ if(a&&a.hash&&a.getAttribute('href').startsWith('#')&&!a.target&&!e.ctrlKey&&!e.metaKey){
+  if(dialog.open)dialog.close()
+  if(a.hash===location.hash){
+   e.preventDefault()
+   if(a.closest('#dmAlert,.dmCenter'))go(a.hash)
+   else route()
+  }
+ }
  if(!b)return
  if(b.dataset.device)return lookPart(+b.dataset.device)
  if(b.dataset.note)return noteOf(+b.dataset.note)
@@ -904,6 +921,7 @@ document.addEventListener('click',async e=>{
  else if(act==='sources')sources()
  else if(act==='login')account.login()
  else if(act==='profile')profile()
+ else if(act==='inbox')inbox?.open()
  else if(act.startsWith('part'))lookPart(({1:2,4:4,21:22})[+act.slice(4)])
 })
 dialog.onclick=e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}}

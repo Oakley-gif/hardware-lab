@@ -35,7 +35,10 @@
 ## 交流、私信与举报
 
 - [交流大厅](https://oakley-gif.github.io/hardware-lab/#chat)适合讨论学习方法和硬件问题。点「课程讨论」可按课序或知识点查找讨论区。比如在[第一课](https://oakley-gif.github.io/hardware-lab/#chat/lesson/31)提问时，可以说明电池、开关和灯泡的接法，写出预期和实际现象。点「回复」可引用原消息。
-- 点「私信」可按昵称搜索同学，或从近期对话继续聊。遇到重名，请核对昵称旁的账号短标识。消息支持纯文本，每条最多 1000 个字符。发送间隔至少一秒，每分钟最多 30 条。
+- 点[「私信」](https://oakley-gif.github.io/hardware-lab/#chat/inbox)可按昵称搜索同学，或从近期对话继续聊。遇到重名，请核对昵称旁的账号短标识。消息支持纯文本，每条最多 1000 个字符。发送间隔至少一秒，每分钟最多 30 条。
+- 登录后，顶部铃铛和浏览器标签页会显示未读总数。收到新私信时，点站内提醒卡片可以直达对话。点铃铛可查看每位同学的未读条数。提醒卡片不展示昵称和正文。
+- 对话在前台显示并滚到最新消息时，本站会把已读进度同步到同账号的其他设备。阅读历史消息、切换到后台或只打开铃铛都不会清除未读。功能上线前的历史私信不计入未读。
+- 支持桌面通知的浏览器可在铃铛面板中手动开启「桌面通知」。默认关闭。网页在后台打开时，通知只提示有新私信。关闭所有本站标签页后，重新打开网站即可查看未读数。
 - 可以删除自己发出的消息。发现骚扰或广告，请点对方消息下的「举报」并说明原因。举报私信前请留意，管理员会看到被举报的那条消息和举报理由。
 
 | 内容 | 站内可见范围 |
@@ -90,7 +93,7 @@
 
 静态课程由 GitHub Pages 托管，账号、学习记录与消息使用 Supabase。只体验课程和实验时可使用游客模式。要部署自己的站点，请使用自己的后端项目。
 
-1. 在 Supabase 选择免费方案。先检查[数据库初始化脚本](backend/setup.sql)中的 `hw_private.has_mod_role`，把原站作者的 GitHub 身份判断换成自己的，或移除该判断并只使用管理员名单。再在新项目的 SQL Editor 执行脚本。脚本创建数据表、行级访问策略、消息限流规则和实时消息发布配置。再执行[排行榜增量脚本](backend/leaderboard.sql)。已有基础表的项目只需执行增量脚本。保持 `hw_private` 和 `hw_rank` 架构不对外暴露。新增课程、排故或调整计分规则时，请同步更新排行榜脚本与网页中的计分逻辑。
+1. 在 Supabase 选择免费方案。先检查[数据库初始化脚本](backend/setup.sql)中的 `hw_private.has_mod_role`，把原站作者的 GitHub 身份判断换成自己的，或移除该判断并只使用管理员名单。再在新项目的 SQL Editor 执行脚本。脚本创建数据表、行级访问策略、消息限流规则和实时消息发布配置。依次执行[排行榜增量脚本](backend/leaderboard.sql)和[私信提醒增量脚本](backend/dm-notifications.sql)。已有基础表的项目只需执行缺少的增量脚本。将 `hw_private`、`hw_rank` 和 `hw_dm` 保留在公开 API 架构列表之外。新增课程、排故或调整计分规则时，请同步更新排行榜脚本与网页中的计分逻辑。
 2. 按 [Supabase 的 GitHub 登录指南](https://supabase.com/docs/guides/auth/social-sign-in/auth-github)配置授权，在 GitHub 应用中填写 Supabase 提供的回调地址，并在 Supabase 中允许登录后返回站点的完整地址，包括 GitHub Pages 的仓库子目录。授权应用的密钥只保存在服务端。
 3. 在 `cloud.js` 的 `window.hardwareCloud` 中配置自己的项目地址、浏览器可公开的发布密钥和 GitHub 登录开关。前端文件随网站公开，切勿写入数据库密码、管理密钥或个人令牌。将站点发布到 GitHub Pages 后，用两个测试账号验证进度隔离、课程讨论和私信收发。
 4. 在 Supabase 查看数据库容量、实时连接和流量用量。免费额度与暂停条件以[官方定价说明](https://supabase.com/pricing)为准。实时连接中断时，聊天页会尝试定时刷新，也可手动刷新对话。
@@ -101,6 +104,7 @@
 
 - `index.html`、`style.css`、`study.css` 和 `app.js` 管理页面、绘图和本地进度。阶段与小节由 `chapters` 指定，链接中的稳定编号与页面展示的课序分开。
 - `leaderboard.js`、`leaderboard.css` 和 `art/rank.svg` 提供排行榜和个人积分明细。
+- `inbox.js` 和 `inbox.css` 提供全站私信提醒、未读统计和可选桌面通知。消息接收者可同步自己的已读进度，发件人看不到已读状态。
 - `account.js` 处理登录和个人资料，`cloudsync.js` 处理学习记录同步与冲突，`community.js` 和 `community.css` 提供聊天、课程讨论、私信与举报处理。Supabase 客户端随站点分发，详见[客户端许可](vendor/supabase-LICENSE.txt)。
 - `fundamentals.js`、`advanced.js`、`labs*.js` 和 `practice.js` 保留首版课程、实验和题目。`beginnings.js`、`loops.js`、`ports.js`、`passives.js`、`mos.js`、`flipflops.js`、`signals.js` 和 `board.js` 组织其余课程及对应互动内容。
 - `parts.js`、`glossary.js`、`lexicon.js` 和 `art/` 提供图鉴、词典与 SVG 插图。`calculators.js` 和 `engineering.js` 提供计算器、故障诊所和毕业设计。`drills.js`、`analysis-drills.js`、`devices.js` 和 `app.js` 提供 70 种变式计算题。`network.js` 和 `network.css` 提供三种电路的联动对照。

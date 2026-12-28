@@ -5,7 +5,7 @@ const fields='id,user_id,room,recipient_id,body,reply_to,created_at,deleted'
 const profileFields='id,nickname,avatar,muted_until'
 const uuid=id=>/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id)
 const pageSize=35
-// Only remember notification dots for the active identity in this tab.
+// Fallback for embedders without the account inbox.
 let unreadOwner=''
 const unread=new Set()
 const clip=(s,n=65)=>{const t=Array.from((s||'').replace(/\s+/g,' '));return t.length>n?t.slice(0,n).join('')+'…':t.join('')}
@@ -49,18 +49,21 @@ function mount(root,room,ctx){
  }
  const roomKey=direct?'dm':lesson?room:'lobby'
  const enabled=!!(ready&&client&&me)
+ const inbox=enabled&&ctx.inbox
+ const subscriptions=[]
  const names=new Map(),rows=new Map(),parents=new Map()
  if(unreadOwner!==me){unread.clear();unreadOwner=me}
- if(direct)unread.delete(peer)
+ if(!inbox&&direct)unread.delete(peer)
  if(ctx.profile&&me)names.set(me,ctx.profile)
  const name=id=>names.get(id)?.nickname||'同学'
  const avatar=id=>`<span class="hwc-face">${ctx.avatar(Number(names.get(id)?.avatar)||0)}</span>`
  const nameTag=id=>`<bdi>${esc(name(id))}</bdi> <small>· ${esc(id.slice(0,6))}</small>`
  const controller=new AbortController()
- const listen=(el,type,fn)=>el.addEventListener(type,fn,{signal:controller.signal})
+ const listen=(el,type,fn,capture=false)=>el.addEventListener(type,fn,{capture,signal:controller.signal})
  let disposed=false,channel=null,live=false,older=false,loading=false,hydrating=true,refreshQueued=false,loadFailed=false,reply=null,sending=false,newCount=0
  let recents=[],recentsError=false,dialogVersion=0,searchTimer,poll,channelWait,muteTimer,lastRefresh=0
  let dialogMode='',memberQuery='',recentVersion=0,reportLimit=20
+ let searchIds=null,readFrame=0,confirmedThrough=null,requestedThrough=0
  const out=()=>disposed||!host.isConnected
  function alert(msg){if(!disposed)ctx.toast(msg)}
  function title(){
@@ -125,8 +128,10 @@ function mount(root,room,ctx){
  }
  function repaintNames(){
   if(out())return
+  const follow=atEnd()
   $('.hwc-heading h2').textContent=title()
   if($('.hwc-me'))$('.hwc-me').innerHTML=avatar(me)+'<span>'+nameTag(me)+'</span>'
+  if(follow)bottom()
  }
  async function getProfiles(ids,force=false){
   const missing=[...new Set(ids)].filter(id=>uuid(id)&&(force||!names.has(id)))
@@ -149,31 +154,62 @@ function mount(root,room,ctx){
   field.oninput=list;list();field.focus()
  }
 
+ const unreadPeers=()=>inbox?inbox.peers().filter(id=>uuid(id)&&id!==me):[...unread]
+ const badgeText=n=>n>99?'99+':String(n)
  function peers(list,tools=false){
   return list.filter(id=>uuid(id)&&id!==me).map(id=>{
    const muted=Date.parse(names.get(id)?.muted_until)>Date.now()
-   return `<div class="hwc-peer"><a href="#chat/dm/${id}" ${id===peer?'aria-current="page"':''}>${avatar(id)}<span>${nameTag(id)}</span>${unread.has(id)?'<i aria-label="新私信"></i>':''}</a>${tools&&mod?`<button class="hwc-warning" data-mute="${id}">${muted?'解禁':'禁言'}</button>`:''}</div>`
+   const count=inbox?inbox.count(id):0
+   const badge=count?`<span class="hwc-personCount" aria-label="${esc(count)} 条未读私信">${esc(badgeText(count))}</span>`:!inbox&&unread.has(id)?'<i aria-label="新私信"></i>':''
+   return `<div class="hwc-peer"><a href="#chat/dm/${id}" ${id===peer?'aria-current="page"':''}>${avatar(id)}<span>${nameTag(id)}</span>${badge}</a>${tools&&mod?`<button class="hwc-warning" data-mute="${id}">${muted?'解禁':'禁言'}</button>`:''}</div>`
   }).join('')
  }
  function recentContent(tools){
-  return peers(recents,tools)||(recentsError?'未能读取私信。<button class="link" data-cmd="recent">重试</button>':'还没有私信。<button class="link" data-cmd="find">搜索同学</button>')
+  const ids=[...new Set([...unreadPeers(),...recents])]
+  return peers(ids,tools)||(recentsError?'未能读取私信。<button class="link" data-cmd="recent">重试</button>':'还没有私信。<button class="link" data-cmd="find">搜索同学</button>')
+ }
+ function searchContent(){
+  const matches=new Set(searchIds)
+  const ids=[...new Set([...unreadPeers().filter(id=>matches.has(id)),...matches])]
+  return peers(ids,true)||'<p>没有匹配的同学，试着缩短昵称。</p>'
  }
  function recentView(){
   if(out())return
   $('.hwc-recentList').innerHTML=recentContent(false)
-  const c=$('.hwc-count')
-  c.hidden=!unread.size
-  c.textContent=unread.size||''
-  if(dialogMode==='people'&&!$('.hwc-find input').value.trim())$('.hwc-hits').innerHTML=recentContent(true)
+  const c=$('.hwc-count'),count=inbox?inbox.count():unread.size
+  c.hidden=!count
+  c.textContent=count?badgeText(count):''
+  c.setAttribute('aria-label',inbox?count+' 条未读私信':count+' 位同学发来新私信')
+  if(dialogMode==='people'){
+   if(!$('.hwc-find input').value.trim())$('.hwc-hits').innerHTML=recentContent(true)
+   else if(searchIds)$('.hwc-hits').innerHTML=searchContent()
+  }
+ }
+ function countsChanged(){
+  if(out())return
+  recentView()
+  const missing=unreadPeers().filter(id=>!names.has(id))
+  if(missing.length)getProfiles(missing).then(recentView).catch(()=>{})
+  catchUp()
+  scheduleRead()
+ }
+ function catchUp(){
+  if(!direct||!inbox?.latest||loading||loadFailed||confirmedThrough===null)return
+  const id=Number(inbox.latest(peer))
+  // A summary can arrive without its Realtime event. Fetch once per missing ID.
+  if(id>confirmedThrough&&id>requestedThrough&&!rows.has(String(id))){
+   requestedThrough=id
+   load()
+  }
  }
  async function getRecent(){
   const seq=++recentVersion
   try{
    const data=await result(client.rpc('recent_chats'))
    if(disposed||seq!==recentVersion)return
-   const ids=[...new Set([...unread,...data.map(m=>m.peer_id).filter(uuid)])]
+   const ids=data.map(m=>m.peer_id).filter(uuid)
    if(direct&&!ids.includes(peer))ids.unshift(peer)
-   await getProfiles([me,...ids],true)
+   await getProfiles([me,...ids,...unreadPeers()],true)
    if(disposed||seq!==recentVersion)return
    recents=ids;recentsError=false
    repaintNames();compose()
@@ -182,12 +218,14 @@ function mount(root,room,ctx){
  }
  function people(){
   if(!enabled){if(ready)ctx.login();else alert('交流服务尚未启用');return}
+  searchIds=null
   popup('people','私信',searchInput('输入昵称查找同学'))
   const field=$('.hwc-find input'),list=$('.hwc-hits')
   list.innerHTML=recentContent(true)
   let seq=0
   field.oninput=()=>{
    const q=field.value.trim(),v=++seq
+   searchIds=null
    clearTimeout(searchTimer)
    if(!q){list.innerHTML=recentContent(true);return}
    list.textContent='正在搜索…'
@@ -197,7 +235,8 @@ function mount(root,room,ctx){
      const data=await result(client.from('profiles').select(profileFields).neq('id',me).ilike('nickname','%'+match+'%').order('nickname').limit(25))
      if(disposed||v!==seq||!list.isConnected)return
      data.forEach(p=>names.set(p.id,p))
-     list.innerHTML=peers(data.map(p=>p.id),true)||'<p>没有匹配的同学，试着缩短昵称。</p>'
+     searchIds=data.map(p=>p.id)
+     list.innerHTML=searchContent()
     }catch{if(v===seq)list.textContent='搜索失败，请重新输入昵称。'}
    },320)
   }
@@ -237,10 +276,34 @@ function mount(root,room,ctx){
    ${m.deleted?'<div class="hwc-gone">消息已删除</div>':`<div class="hwc-bubble">${quote}<div dir="auto">${esc(m.body)}</div></div>`}
    ${actions}</div></article>`
  }
- function atEnd(){return scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<65}
+ function atEnd(){return scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<2}
+ // A badge change alone is not proof that the corresponding message is on screen.
+ function scheduleRead(){
+  if(!inbox||!direct||readFrame||out())return
+  readFrame=requestAnimationFrame(()=>{
+   readFrame=0
+   if(out()||hydrating||loading||refreshQueued||loadFailed||!atEnd()||!scroll.clientHeight)return
+   if(document.visibilityState!=='visible'||!document.hasFocus()||document.querySelector('dialog[open]'))return
+   const box=scroll.getBoundingClientRect()
+   if(box.bottom<=0||box.top>=window.innerHeight)return
+   let latest=0
+   for(const m of rows.values()){
+    if(!m.deleted&&m.user_id===peer&&m.recipient_id===me)latest=Math.max(latest,Number(m.id))
+   }
+   if(!latest||!Number.isSafeInteger(latest)||latest<Number(inbox.latest?.(peer)))return
+   if(!history.querySelector('[data-mid="'+latest+'"] .hwc-bubble'))return
+   Promise.resolve(inbox.read(peer,latest)).catch(()=>{})
+  })
+ }
+ function scrollState(){
+  const jump=$('.hwc-jump')
+  jump.hidden=atEnd()
+  if(jump.hidden){newCount=0;scheduleRead()}
+  else jump.textContent=newCount?newCount+' 条新消息 ↓':'回到最新 ↓'
+ }
  function bottom(){
   scroll.scrollTop=scroll.scrollHeight
-  newCount=0;$('.hwc-jump').hidden=true
+  scrollState()
  }
  function paint(options={}){
   if(out())return
@@ -266,9 +329,9 @@ function mount(root,room,ctx){
    const same=all('[data-mid]').find(el=>el.dataset.mid===anchor.dataset.mid)
    if(same)scroll.scrollTop+=same.getBoundingClientRect().top-before
   }
-  if(options.incoming&&!follow){
-   const jump=$('.hwc-jump')
-   jump.hidden=false;jump.textContent=++newCount+' 条新消息 ↓'
+  if(!follow){
+   if(options.incoming)newCount++
+   scrollState()
   }
  }
  async function hydrate(items){
@@ -296,13 +359,27 @@ function mount(root,room,ctx){
    const data=await result(q)
    if(out())return
    const list=data.slice(0,pageSize).filter(matches)
-   // If a long disconnect spans several pages, avoid leaving a hidden gap.
-   if(!more&&list.length&&rows.size&&data.length>pageSize&&!list.some(m=>rows.has(String(m.id)))&&Math.max(...[...rows.keys()].map(Number))<Number(list.at(-1).id)){
-    rows.clear();parents.clear()
+   // Fill gaps back to the last successful history fetch, not the newest live
+   // event. Keep older pages in place, including the reader's scroll anchor.
+   if(!more&&confirmedThrough!==null&&data.length>pageSize){
+    let cursor=Number(data[pageSize-1].id)
+    const limit=pageSize*4
+    while(cursor>confirmedThrough){
+     const chunk=await result(messages().lt('id',cursor).order('id',{ascending:false}).limit(limit))
+     if(out())return
+     for(const m of chunk)if(matches(m)&&Number(m.id)>confirmedThrough)list.push(m)
+     const next=Number(chunk.at(-1)?.id)
+     if(chunk.length<limit||next>=cursor)break
+     cursor=next
+    }
    }
-   if(more||initial||rows.size<=pageSize)older=data.length>pageSize
+   if(more||confirmedThrough===null)older=data.length>pageSize
    list.forEach(m=>remember(m))
-   await hydrate(list)
+   for(let i=0;i<list.length;i+=pageSize){
+    await hydrate(list.slice(i,i+pageSize))
+    if(out())return
+   }
+   if(!more)confirmedThrough=Math.max(confirmedThrough||0,Number(list[0]?.id)||0)
    lastRefresh=Date.now();loadFailed=false
   }catch{
    loadFailed=true
@@ -312,14 +389,17 @@ function mount(root,room,ctx){
    if(!out()){
     paint({force:initial,prepend:more});status()
     if(refreshQueued){refreshQueued=false;load()}
+    else catchUp()
    }
   }
  }
 
  function status(){
+  const follow=atEnd()
   const label=$('.hwc-status')
   label.classList.toggle('live',live&&!loadFailed)
   label.querySelector('span').textContent=loadFailed?'刷新失败':live?'实时连接':channelWait?'连接中':'定时刷新'
+  if(follow)bottom()
  }
  async function changed({new:m,eventType}){
   if(out()||!m||!m.id)return
@@ -327,7 +407,7 @@ function mount(root,room,ctx){
    const id=m.user_id===me?m.recipient_id:m.user_id
    if(!uuid(id)||!(m.user_id===me||m.recipient_id===me))return
    recents=[id,...recents.filter(x=>x!==id)]
-   if(m.user_id!==me&&peer!==id){
+   if(!inbox&&m.user_id!==me&&peer!==id){
     unread.add(id)
     alert('收到新私信，可在「私信」中查看。')
    }
@@ -358,7 +438,7 @@ function mount(root,room,ctx){
   try{
    channel=client.channel('hwc-'+Date.now()+'-'+Math.random().toString(36).slice(2))
    if(!direct)track('room=eq.'+roomKey)
-   track('recipient_id=eq.'+me)
+   if(!inbox)track('recipient_id=eq.'+me)
    if(direct)track('user_id=eq.'+me)
    channel.subscribe(state=>{
     if(out())return
@@ -368,7 +448,11 @@ function mount(root,room,ctx){
    })
   }catch{clearTimeout(channelWait);channelWait=null;status()}
   poll=setInterval(()=>{if(!out()&&!document.hidden&&(!live||loadFailed))refresh()},30000)
-  listen(document,'visibilitychange',()=>{if(!document.hidden&&Date.now()-lastRefresh>20000)refresh()})
+  listen(document,'visibilitychange',()=>{
+   if(document.hidden)return
+   if(Date.now()-lastRefresh>20000)refresh()
+   scheduleRead()
+  })
   listen(window,'online',refresh)
  }
  function error(message=''){
@@ -499,7 +583,10 @@ function mount(root,room,ctx){
    case 'lessons':lessonsList();return
    case 'find':people();return
    case 'recent':getRecent();return
-   case 'refresh':refresh();return
+   case 'refresh':
+    refresh()
+    if(inbox)Promise.resolve(inbox.refresh()).catch(()=>{})
+    return
    case 'older':load(true);return
    case 'bottom':bottom();return
    case 'clear':clearReply();input.focus();return
@@ -538,13 +625,25 @@ function mount(root,room,ctx){
    e.preventDefault()
    if(!submit.disabled)form.requestSubmit()
   })
-  listen(scroll,'scroll',()=>{
-   if(atEnd()){newCount=0;$('.hwc-jump').hidden=true}
-  })
+  listen(scroll,'scroll',scrollState)
+  if(inbox){
+   subscriptions.push(inbox.onMessage(changed),inbox.onCounts(countsChanged))
+   if(inbox.onReconnect)subscriptions.push(inbox.onReconnect(refresh))
+   if(direct){
+    listen(window,'focus',scheduleRead)
+    listen(window,'scroll',scheduleRead)
+    listen(document,'close',scheduleRead,true)
+    listen(window,'resize',scrollState)
+   }
+   recentView()
+  }
   compose();paint();connect();refresh()
+  if(ctx.openInbox)people()
  }else guest()
  return ()=>{
   disposed=true;controller.abort()
+  if(readFrame)cancelAnimationFrame(readFrame)
+  for(const unsubscribe of subscriptions)unsubscribe?.()
   clearTimeout(searchTimer);clearTimeout(channelWait);clearTimeout(muteTimer);clearInterval(poll)
   if(dlg.open)dlg.close()
   if(channel)Promise.resolve(client.removeChannel(channel)).catch(()=>{})

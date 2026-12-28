@@ -1,0 +1,49 @@
+/* Private-message badge and inbox. Keep the header width fixed when counts change. */
+.dmBell{width:37px;height:37px;position:relative;display:grid;place-items:center;color:#475f80;border-radius:11px;flex:none}
+.dmBell:hover,.dmBell:focus-visible{color:var(--blue);background:var(--soft)}
+.dmBadge,.dmRow b{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;border-radius:20px;padding:0 5px;font:700 11px/1 var(--font);background:#e23751;color:white;font-variant-numeric:tabular-nums}
+.dmBell .dmBadge{position:absolute;right:-4px;top:-3px;box-shadow:0 0 0 2px #fff;pointer-events:none}
+.dmBadge[hidden]{display:none}
+#dmAlert{position:fixed;z-index:32;top:87px;right:max(20px,calc((100vw - 1200px)/2));width:min(342px,92vw);background:white;border-radius:16px;display:flex;align-items:center;gap:5px;padding:6px 12px 6px 6px;border:1px solid #d9e5fa;box-shadow:0 10px 38px #17386724,0 2px 8px #1738670c}
+#dmAlert a,.dmTop,.dmRow,.dmAll,#dmSetting{display:flex;align-items:center}
+#dmAlert a{flex:1;gap:13px;padding:10px;border-radius:11px;line-height:1.5}
+#dmAlert a:hover,.dmRefresh:hover,#dmAlert button:hover,.dmRow:hover{background:#eff5ff;color:var(--blue)}
+#dmAlert a>svg{margin-left:auto;color:var(--blue)}
+#dmAlert small{display:block;color:#566e90;font-size:13px}
+.dmSignal{display:grid;place-items:center;width:42px;height:42px;flex:none;color:#205be2;background:#e7f0ff;border-radius:13px}
+#dmAlert button,.dmRefresh{display:grid;place-items:center;padding:8px;border-radius:9px;color:#536886}
+.dmCenter{font-size:15px}
+.dmTop{margin-bottom:9px;gap:6px}
+.dmTop b{margin-right:auto}
+#dmState{font-size:13px;color:var(--gray)}
+#dmList{max-height:min(42dvh,395px);overflow:auto;overscroll-behavior:contain}
+.dmRow{gap:12px;padding:13px 10px;border-bottom:1px solid #ebeff6;border-radius:9px}
+.dmRow span:nth-child(2){min-width:0;overflow-wrap:anywhere;line-height:1.6;font-weight:600;color:var(--navy)}
+.dmRow small{font-size:12px;font-weight:400;color:var(--gray);white-space:nowrap}
+.dmRow b{margin-left:auto;flex:none}
+.dmRow>svg{color:#71839e;flex:none}
+.dmEmpty{display:flex;flex-direction:column;align-items:center;padding:20px 0 22px;gap:6px;text-align:center}
+.dmEmpty strong{font-size:17px;color:var(--navy)}
+.dmEmpty .dmSignal{transform:rotate(-5deg);width:53px;height:53px;border-radius:16px;margin-bottom:9px}
+.dmCenter p{margin:0;font-size:13px;line-height:1.75;color:var(--gray)}
+.dmAll{margin:14px auto 21px;justify-content:center;color:var(--blue);background:#edf4ff;width:100%;height:43px;border-radius:11px;font-weight:600;gap:7px}
+.dmAll:hover{background:#e2edff}
+#dmSetting{justify-content:space-between;gap:20px;border-top:1px solid var(--line);padding:18px 0 0}
+#dmSetting p{margin-top:4px}
+.dmToggle{position:relative;width:44px;height:26px;flex:none;display:block;border-radius:26px;background:#a1aec1;transition:background .18s ease}
+.dmToggle i{position:absolute;left:3px;top:3px;width:20px;height:20px;background:white;border-radius:50%;box-shadow:0 1px 5px #1d326333;transition:transform .18s ease}
+.dmToggle[aria-checked=true]{background:var(--blue)}
+.dmToggle[aria-checked=true] i{transform:translateX(18px)}
+@media(max-width:850px){
+ #dmAlert{top:110px;right:4vw}
+ #mast .tools:has(.dmBell){gap:9px}
+}
+@media(max-width:500px){
+ #dmAlert{padding:4px 9px 4px 4px}
+ .dmRow{gap:8px;padding:12px 4px}
+ .dmCenter{font-size:14px}
+ #dmSetting{gap:12px}
+ #dmState{font-size:12px}
+ #dmAlert a{padding:8px 10px;font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){.dmToggle,.dmToggle i{transition:none}}
