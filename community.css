@@ -148,3 +148,28 @@
  .hwc-actions{gap:0 12px;font-size:12px}.hwc-history{padding:10px}
  .hwc-msgMain{max-width:85%}.hwc-bubble{font-size:14px}
 }
+
+/* Keep the composer in the first viewport on compact laptop screens. */
+@media(min-width:801px) and (max-height:700px){
+ .hwc{padding-top:12px}
+ .hwc .hwc-frame{height:max(390px,calc(100dvh - 105px))}
+ .hwc-rail{padding:12px 13px}
+ .hwc h1{font-size:20px;padding-bottom:10px}
+ .hwc-nav{gap:3px}.hwc-navItem{padding:9px 12px}
+ .hwc-recents{margin-top:9px}.hwc-recentTitle{padding:7px 10px 6px}
+ .hwc-me{margin-top:5px;padding:9px 10px 2px}
+ .hwc-top{padding:10px 20px}.hwc-heading p{margin-top:2px}
+ .hwc-composer{margin:0 12px 12px;padding:10px 15px}
+ .hwc-empty{padding:10px 3px;gap:7px}.hwc-empty>span{width:54px;height:54px;margin-bottom:0}
+}
+@media(min-width:801px) and (max-width:850px) and (max-height:700px){
+ .hwc .hwc-frame{height:max(390px,calc(100dvh - 132px))}
+}
+@media(max-width:800px) and (max-height:675px){
+ .hwc{padding-top:7px}
+ .hwc .hwc-frame{height:max(410px,calc(100dvh - 116px))}
+ .hwc-top{padding:8px 12px}
+ .hwc-empty{padding:9px 4px;gap:6px}.hwc-empty>span{display:none}
+ .hwc-composer{padding:7px 10px;margin:0 7px 8px}
+ .hwc textarea[name=body]{height:36px}
+}
