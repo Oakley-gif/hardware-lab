@@ -38,7 +38,8 @@ function friendly(e,fallback){
 const dateLabel=x=>new Date(x).toLocaleDateString('zh-CN',{month:'long',day:'numeric',year:'numeric'})
 const timeLabel=x=>new Date(x).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false})
 function mount(root,room,ctx){
- const {client,user,ic,esc,lessons,ready,mod}=ctx
+ const {client,user,ic,esc,lessons,ready}=ctx
+ let mod=ctx.mod
  const me=user?.id
  const lesson=lessons.find(x=>'lesson:'+x.id===room)
  const peer=room.startsWith('dm:')?room.slice(3):''
@@ -70,10 +71,11 @@ function mount(root,room,ctx){
   return direct?(names.has(peer)?name(peer)+' · '+peer.slice(0,6):'一对一私信'):lesson?('第 '+lesson.serial+' 课 · '+lesson.title):'交流大厅'
  }
  const descriptor=direct?'仅双方可见。被举报的消息可由管理员查看。':lesson?'这节课的提问和解答，所有登录学员可见。':'和同学聊电路、调试经验和硬件学习方法。'
+ const modButton=`<button class="hwc-navItem" data-cmd="mod">${chatIcon('shield')}<span>举报处理</span></button>`
  const navItems=`<a class="hwc-navItem" href="#chat" ${roomKey==='lobby'?'aria-current="page"':''}>${chatIcon('lobby')}<span>交流大厅</span></a>
  <button class="hwc-navItem" data-cmd="lessons" ${lesson?'aria-current="page"':''}>${ic('book',21)}<span>课程讨论</span>${ic('right',15)}</button>
  <button class="hwc-navItem" data-cmd="people" ${direct?'aria-current="page"':''}>${chatIcon('mail')}<span>私信</span><span class="hwc-count" hidden></span>${ic('right',15)}</button>
- ${mod&&enabled?`<button class="hwc-navItem" data-cmd="mod">${chatIcon('shield')}<span>举报处理</span></button>`:''}`
+ ${mod&&enabled?modButton:''}`
  root.innerHTML=`<div class="wrap hwc">
  <div class="hwc-frame panel">
   <div class="hwc-rail">
@@ -618,6 +620,16 @@ function mount(root,room,ctx){
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()
  })
  if(enabled){
+  if(ctx.identity)listen(window,'hw-profile-ready',()=>{
+   const current=ctx.identity()
+   if(out()||current.profile?.id!==me)return
+   names.set(me,current.profile)
+   mod=current.mod
+   const button=$('.hwc-nav [data-cmd="mod"]')
+   if(mod&&!button)$('.hwc-nav').insertAdjacentHTML('beforeend',modButton)
+   if(!mod&&button)button.remove()
+   repaintNames();recentView();paint()
+  })
   listen(form,'submit',send)
   listen(input,'input',compose)
   listen(input,'keydown',e=>{

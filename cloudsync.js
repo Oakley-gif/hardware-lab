@@ -66,7 +66,7 @@ function merge(local,other,fromGuest){
 window.makeCloudSync = function({client,user,read,replace,guest,notify=()=>{},changed=()=>{},conflict=()=>{}}){
   const uid=user.id,markerKey='hw-cloud-v1:'+uid
   let on=false,started=false,running=false,needsRead=true,timer,version=null,base=null,held=null
-  let message='尚未同步',backoff=0,importing=null,signal=null
+  let message='尚未同步',backoff=0,importing=null,signal=null,opening=null,readController=null
   // localStorage holds just the fingerprint of a successful sync for this account.
   // A missing marker always falls back to a choice, never a blind overwrite.
   let marker=null
@@ -101,13 +101,32 @@ window.makeCloudSync = function({client,user,read,replace,guest,notify=()=>{},ch
     clearTimeout(timer)
     timer=setTimeout(run,delay)
   }
+  // A deep link may open before the first download finishes. Carry just
+  // navigation changes over a clean cloud copy, never a note or an answer.
+  function visits(initial,local,remote){
+    const steps=Object.entries(local.step||{}).filter(([k,v])=>initial.step?.[k]!==v)
+    if(!steps.length&&local.last===initial.last&&local.view===initial.view)return remote
+    return {...remote,
+      last:steps.length||local.last!==initial.last?local.last:remote.last,
+      step:{...remote.step,...Object.fromEntries(steps)},
+      view:local.view!==initial.view?local.view:remote.view}
+  }
+  async function download(){
+    const query=client.from('study_progress').select('version,data').eq('user_id',uid)
+    if(!query.abortSignal)return query.maybeSingle()
+    const controller=readController=new AbortController()
+    const timeout=setTimeout(()=>controller.abort(),12000)
+    try{return await query.abortSignal(controller.signal).maybeSingle()}
+    finally{clearTimeout(timeout);readController=null}
+  }
   async function pull(){
     needsRead=false
-    const {data:row,error}=await client.from('study_progress').select('version,data').eq('user_id',uid).maybeSingle()
+    const {data:row,error}=await download()
     if(!on)return
     if(error)throw error
     if(!row){
       if(version>0)throw Error('bad_progress')
+      opening=null
       version=0
       base=null
       return
@@ -115,20 +134,28 @@ window.makeCloudSync = function({client,user,read,replace,guest,notify=()=>{},ch
     if(!Number.isSafeInteger(row.version)||row.version<1||!row.data||typeof row.data!=='object'||Array.isArray(row.data))throw Error('bad_progress')
     if(row.version===version)return
     const remoteText=canonical(row.data),local=snapshot(),localText=canonical(local)
-    if(remoteText===localText){remember(remoteText,row.version);return}
+    if(remoteText===localText){opening=null;remember(remoteText,row.version);return}
+    const first=version===null
+    const initial=first&&opening?opening:local
+    const initialText=initial===local?localText:canonical(initial)
+    const onlyVisits=initial===local||canonical({...local,last:initial.last,step:initial.step,view:initial.view})===initialText
     let unchanged = base===localText
-    if(version===null && marker && marker.version<=row.version){
-      try{unchanged = marker.hash===await fingerprint(localText)}catch{}
+    const cloudUnchanged=first&&initialText===remoteText
+    // An orphaned marker does not prove this device still has its local data.
+    if(first && !cloudUnchanged && onlyVisits && marker && marker.version<=row.version){
+      try{unchanged=marker.hash===await fingerprint(initialText)}catch{}
       if(!on)return
       if(canonical(read())!==localText){needsRead=true;return}
     }
-    const firstPull=version===null
+    opening=null
     // Record the expected version for compare-and-save even when a choice is pending.
     version=row.version
     base=remoteText
-    if(unchanged || (firstPull && !hasWork(local))){
-      update(row.data)
-      remember(canonical(read()),version)
+    if(cloudUnchanged)return // run() saves the local edits against this verified version.
+    if(unchanged || (first && !hasWork(initial) && !hasWork(local))){
+      const next=visits(initial,local,row.data)
+      update(next)
+      if(next===row.data)remember(canonical(read()),version)
     }else{
       prompt(local,row.data)
     }
@@ -235,6 +262,7 @@ window.makeCloudSync = function({client,user,read,replace,guest,notify=()=>{},ch
   }
   function start(){
     if(started)return
+    opening=snapshot()
     started=on=true
     window.addEventListener('online',resume)
     document.addEventListener('visibilitychange',resume)
@@ -242,6 +270,8 @@ window.makeCloudSync = function({client,user,read,replace,guest,notify=()=>{},ch
   }
   function stop(){
     on=false
+    readController?.abort()
+    opening=null
     clearTimeout(timer)
     window.removeEventListener('online',resume)
     document.removeEventListener('visibilitychange',resume)

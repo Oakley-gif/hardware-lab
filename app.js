@@ -72,7 +72,7 @@ const artIndex=[1,2,3,6,4,4,3,5,6],stageArt=index=>{
 const nav=[['home','map','学习路线'],['parts','chip','元件图鉴'],['labs','lab','实验室'],['practice','quiz','练习题库'],['chat','chat','交流社区'],['rank','trophy','排行榜'],['me','chart','我的学习']]
 const defaults=()=>({done:[],lab:[],pass:[],wrong:[],right:[],stars:[],last:31,step:{},values:{},view:'grid',partStars:[],identify:[],solved:[],project:{},compare:{},notes:{},manual:{},nickname:'',revised:0,drills:{},quizWrong:[],calcWrong:[]})
 
-let saved=true,db=defaults(),ticker,storageKey=key,account,inbox,stopRoom,activeNav='home'
+let saved=true,db=defaults(),ticker,storageKey=key,account,inbox,stopRoom,reflectProgress
 // Guests and individual accounts use separate caches. Backups retain the original format.
 function readCache(k){
  const raw=localStorage.getItem(k)
@@ -117,11 +117,16 @@ function replace(data){
 function redraw(full=false){
  if(full){route();return}
  if(!$('#mast nav'))return
- head(activeNav)
- if(!dialog.open){
-  if(!location.hash||location.hash==='#home')home()
-  else if(location.hash==='#me')dashboard()
+ // Patch the displayed record without navigating away from work in progress.
+ const field=$('#modal[open] #myNote')
+ if(field)field.value=db.notes[field.dataset.lesson]||''
+ if(!location.hash||location.hash==='#home'){
+  const expanded=$$('.chapter').map(el=>el.open)
+  home()
+  if(expanded.length)$$('.chapter').forEach((el,i)=>{if(expanded[i])el.open=true})
  }
+ else if(location.hash==='#me')dashboard()
+ else reflectProgress?.()
 }
 function add(arr,n){if(!arr.includes(n))arr.push(n)}
 function remove(arr,n){if(arr.includes(n))arr.splice(arr.indexOf(n),1)}
@@ -130,7 +135,6 @@ const current=()=>!db.done.includes(db.last)?db.last:[...routeIds.slice(pos(db.l
 function progress(v,max){return `<div class="bar"><b style="width:${100*v/max}%"></b></div>`}
 const shortNav={home:'路线',parts:'图鉴',labs:'实验',practice:'练习',chat:'交流',rank:'排行',me:'我的'}
 function head(active){
- activeNav=active
  if(!inbox&&account.active())inbox=window.makeDMInbox({...account.chat(),ic,esc,pop,toast,go})
  $('#mast').innerHTML=`<div class="wrap top"><a href="#home" class="logo"><img src="art/logo.svg" width="39" height="39" alt="">硬件研习社</a><nav>${nav.map(([id,icon,name])=>`<a href="#${id}" aria-label="${name}" ${active===id?'aria-current="page"':''}>${ic(icon,20)}<span class="navFull">${name}</span><span class="navShort" aria-hidden="true">${shortNav[id]}</span></a>`).join('')}</nav><div class="tools"><button class="search" data-act="search" aria-label="搜索课程、实验和术语">${ic('search')}<span>搜索知识点</span><kbd>/</kbd></button>${inbox?.button()||''}${account.header()}</div></div>`
  inbox?.paintHeader()
@@ -142,7 +146,7 @@ function hero(){
  <svg class="wiring" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#63a7ff" opacity=".26" stroke-width="1.5"><path d="M540 0l65 65h114l68 68M590 0l47 47h111l40 40M860 0l60 60h124l60-60M1200 211h-68l-49 49h-117l-60 60M1200 230h-62l-48 48H981l-45 45M600 321l45-45h67l67-67M650 321l26-26h50l56-56M1161 0l-80 80h-58l-50 50"/><g fill="#194688" stroke-width="2"><circle cx="788" cy="87" r="4"/><circle cx="782" cy="239" r="4"/><circle cx="1063" cy="260" r="4"/><circle cx="1125" cy="36" r="4"/><circle cx="694" cy="47" r="4"/></g></g></svg>
  <div class="heroText"><div class="eyebrow">${ic('school',22)}硬件工程师成长计划</div>
  <h1>从零开始，<em>动手学硬件</em></h1>
- <p>${active?(db.done.length===total?'已完成全部课程，回到实验室继续探索。':`第 ${serial(n)} 课 · ${courses[n-1]?.title}${db.done.length?'　已完成 '+db.done.length+' / '+total+' 课':''}`):'先认元件、接通第一条回路，再学模电、数电和 FPGA。'}</p>
+ <p ${active?'':'data-start-hint'}>${active?(db.done.length===total?'已完成全部课程，回到实验室继续探索。':`第 ${serial(n)} 课 · ${courses[n-1]?.title}${db.done.length?'　已完成 '+db.done.length+' / '+total+' 课':''}`):esc(account.startHint())}</p>
  <div class="actions"><a class="btn primary" href="${db.done.length===total?'#labs':'#lesson/'+n}">${ic('play',16)}${active?(db.done.length===total?'再做实验':'继续学习'):'开始第一课'}</a><button data-act="diagnose" class="btn ghost">${ic('target')}起点测试</button></div></div>
  <div class="hardware"><img src="art/board.svg" width="508" height="281" alt="带有 FPGA、LED 和排针的开发板"><span class="glow"></span>
  <svg class="wires" viewBox="0 0 508 281" aria-hidden="true"><g fill="none" stroke="#a8ceff" stroke-width="1.1"><path d="M402 92l29-39h45M169 53l-27-31H84M241 145l-79 83H91"/><g fill="#ffdf66" stroke="#ffdf66"><circle cx="402" cy="92" r="3"/><circle cx="169" cy="53" r="3"/><circle cx="241" cy="145" r="3"/></g></g><path d="M37 59h12m-6-6v12m419 108h10m-5-5v10M322 251h9m-4.5-4.5v9M271 10h8m-4-4v8" stroke="#81c4ff" stroke-width="1.6" opacity=".8"/></svg>
@@ -230,11 +234,13 @@ function mountLab(n){
  root.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>{vals[+b.dataset.key]=+b.dataset.val;update()})
  root.querySelectorAll('input').forEach(el=>el.oninput=()=>{vals[+el.dataset.range]=+el.value;update()})
  }
- function update(){
+ function update(commit=true){
  const r=l.run(vals,viz)
- db.values[n]=vals.slice()
- if(r.ok&&!db.lab.includes(n)){add(db.lab,n);markDone(n);toast(db.done.includes(n)?'实验和测验都已通过，本课已完成':saved?'实验达标，进度已保存':'实验达标')}
- save()
+ if(commit){
+  db.values[n]=vals.slice()
+  if(r.ok&&!db.lab.includes(n)){add(db.lab,n);markDone(n);toast(db.done.includes(n)?'实验和测验都已通过，本课已完成':saved?'实验达标，进度已保存':'实验达标')}
+  save()
+ }
  root.querySelectorAll('[data-key]').forEach(b=>b.setAttribute('aria-pressed',String(vals[+b.dataset.key]===+b.dataset.val)))
  l.controls.forEach(([,u],i)=>{if(typeof u==='string')$('#out'+i).textContent=vals[i]+' '+u})
  const zoom=$('#diagram .zoomGraph');$('#diagram').innerHTML=r.figure;if(zoom)$('#diagram').appendChild(zoom)
@@ -247,7 +253,13 @@ function mountLab(n){
  $('#nextLink').href=done?(nextId(n)?permalink(nextId(n),1):'#me'):permalink(n,3)
  }
  }
- controls();update()
+ // Do not write the initial slider defaults over a lab being downloaded.
+ controls();update(!account.active())
+ return ()=>{
+  vals=seed(l).map((val,i)=>db.values[n]?.[i]??val)
+  root.querySelectorAll('input[data-range]').forEach(el=>el.value=vals[+el.dataset.range])
+  update(false)
+ }
 }
 function markDone(n){
  if(db.lab.includes(n)&&db.pass.includes(n))add(db.done,n)
@@ -365,6 +377,7 @@ function glossary(stage){
 
 function noteOf(n){
  pop('第 '+serial(n)+' 课 · 笔记',`<p>${esc(courses[n-1].title)}</p><textarea id="myNote" maxlength="3000" placeholder="试着写下这节课的关键现象、原因和还想验证的问题。">${esc(db.notes[n]||'')}</textarea><div class="between"><small>${account.active()?'<span data-sync-label>自动保存到当前账号</span>':'自动保存在本机'}</small><button class="btn" data-act="close">完成</button></div>`)
+ $('#myNote').dataset.lesson=n
  $('#myNote').oninput=e=>{db.notes[n]=e.target.value;save()};$('#myNote').focus()
 }
 function writeout(label,body){
@@ -398,6 +411,11 @@ function manual(i,section=1){
  const example=({1:71,3:75,6:83})[j]
  main.innerHTML=`<div class="wrap sub narrow">${titleBar('阶段实训','完成每项记录，形成自己的实验手册。没有实物时，可以记录站内仿真结果。','<button class="btn secondary" id="downloadNotes">导出全部记录</button>')}<div class="filters">${stages.map((s,k)=>`<a href="#manual/${stagePath(k)}" class="${k===i?'active':''}">${s}</a>`).join('')}</div>${tabs}<section class="panel workbook"><div class="mini">阶段 ${num(i+1)} · ${stages[i]}</div><h2>${records[j][0]}</h2>${example?`<a class="link" href="${jumpToLab(example)}">回到第 ${serial(example)} 课动手验证 ${ic('arrow',16)}</a>`:''}${notes.map((v,k)=>`<label>${k+1}. ${records[j][k+1]}<textarea maxlength="2000" data-line="${k}" placeholder="在此记录，自动保存">${esc(v)}</textarea></label>`).join('')}<div class="between"><span id="counter"></span><a class="link" href="#labs/${stagePath(i)}">去做阶段实验 ${ic('arrow')}</a></div></section></div>`
  const tally=()=>$('#counter').textContent='已记录 '+notes.filter(x=>x.trim()).length+' / 3 项'
+ reflectProgress=()=>{
+  notes.splice(0,3,...(db.manual[key]||['','','']))
+  $$('[data-line]').forEach(b=>b.value=notes[+b.dataset.line])
+  tally()
+ }
  tally()
  $$('[data-line]').forEach(b=>b.oninput=()=>{
   const latest=db.manual[key]||notes
@@ -554,7 +572,15 @@ function lesson(n,s){
  starText();star.onclick=()=>{if(db.stars.includes(n))remove(db.stars,n);else add(db.stars,n);save();starText()}
  if(!s)predict(n)
  if(s===2&&db.pass.includes(n)&&db.lab.includes(n))$('#quiz').before(Object.assign(document.createElement('p'),{className:'passed',textContent:'本课已通过，可以重做练习或继续下一课。'}))
- if(s===1)mountLab(n)
+ const restoreLab=s===1&&mountLab(n)
+ reflectProgress=()=>{
+  starText()
+  const steps=$$('.steps span')
+  steps[1].innerHTML=db.lab.includes(n)?ic('check',14):'2'
+  steps[2].innerHTML=db.pass.includes(n)?ic('check',14):'3'
+  asideList.innerHTML=lessonRows(i,n)
+  if(restoreLab)restoreLab()
+ }
  if(s<2){
  const area=s?$('#diagram'):$('.sketch')
  const z=document.createElement('button');z.className='zoomGraph';z.innerHTML=ic('search',14)+'放大';z.title='放大当前图'
@@ -843,6 +869,7 @@ function go(hash){
  route()
 }
 function route(){
+ reflectProgress=null
  if(stopRoom){stopRoom();stopRoom=null}
  if(dialog.open)dialog.close()
  const alias=({network:71,mos:75,flipflop:83})[location.hash.slice(1)]
@@ -868,7 +895,10 @@ function route(){
  }
  else if(p==='parts')atlas.mount(main,a,ctx)
  else if(p==='tools')calculators.mount(main,a,ctx)
- else if(p==='clinic'||p==='project')engineering[p](main,a,ctx)
+ else if(p==='clinic'||p==='project'){
+  engineering[p](main,a,ctx)
+  if(p==='project')reflectProgress=()=>engineering.project(main,a,ctx)
+ }
  else if(p==='glossary')glossary(stage)
  else if(p==='manual')manual((stage||1)-1,formerKey(a)>=10?2:+b)
  else if(p==='daily')daily(stage,a==='review',legacySection(formerKey(a),+b))

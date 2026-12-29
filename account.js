@@ -29,19 +29,29 @@ const ghLogo='<svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor
 window.hwAccount=({pop,toast,esc,ic,change,replace,read,guest,redraw,go})=>{
  const cfg=window.hardwareCloud||{},modal=$('#modal')
  let client=null,user=null,profile=null,mod=false,sync=null,epoch=0,authError='',pending=null
- let loading=false
+ let profileRequest=0
  const ready=!!(window.supabase&&/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(cfg.url)&&/^sb_publishable_[\w-]+$/.test(cfg.key)&&cfg.github)
  const status=()=>user?(sync?.status()||'正在加载账号'):'进度保存在当前浏览器'
  const name=()=>profile?.nickname||'硬件学习者'
+ const startHint=()=>{
+  if(user&&sync){
+   const state=status()
+   if(['正在同步','尚未同步','有修改待同步'].includes(state))return '正在同步学习进度，可以先选课学习。'
+   if(!['已同步','等待学习记录'].includes(state))return '当前显示本机进度。'+state+'。'
+  }
+  return '先认元件、接通第一条回路，再学模电、数电和 FPGA。'
+ }
  function changed(text=status()){
   document.querySelectorAll('[data-sync-label]').forEach(el=>el.textContent=text)
+  const hint=$('[data-start-hint]')
+  if(hint)hint.textContent=startHint()
   const note=$('#accountStatus')
   if(text==='已同步'&&user&&location.hash==='#rank')window.dispatchEvent(new Event('hw-progress-synced'))
   if(note)note.textContent=user?'个人学习记录 · '+text:'进度保存在当前浏览器'
  }
  function header(){
   if(user)return `<button class="avatar" data-act="profile" aria-label="账号与学习档案">${avatar(profile?.avatar)}${ic('down',13)}</button>`
-  return `<button class="hwSign" data-act="login">${loading?'连接中':'登录'}</button><button class="avatar" data-act="profile" aria-label="游客学习档案"><img src="art/avatar.svg" width="36" alt=""></button>`
+  return `<button class="hwSign" data-act="login">登录</button><button class="avatar" data-act="profile" aria-label="游客学习档案"><img src="art/avatar.svg" width="36" alt=""></button>`
  }
  function panel(){
   if(!user)return `<div class="hwBanner panel"><div>${avatar(0)}<div><b>游客学习</b><p>当前记录只存在这个浏览器。登录后可选择导入，换设备也能接着学。</p></div></div><button class="btn" data-act="login">登录</button></div>`
@@ -71,8 +81,9 @@ window.hwAccount=({pop,toast,esc,ic,change,replace,read,guest,redraw,go})=>{
    ${!emptyProgress(guest())?'<button id="hwBring">导入本机游客记录 '+ic('save')+'</button>':''}
    <button data-act="backup">备份与恢复 ${ic('save')}</button></div>
    <button class="link" id="hwLeave">退出此设备上的账号</button></div>`)
+  $('#hwEdit').disabled=!profile
   $('#hwEdit').onclick=edit
-  $('#hwRefresh').onclick=()=>{modal.close();fetchProfile(epoch,true);sync?.refresh()}
+  $('#hwRefresh').onclick=()=>{modal.close();sync?.refresh();fetchProfile(epoch)}
   if($('#hwBring'))$('#hwBring').onclick=bring
   $('#hwLeave').onclick=leave
  }
@@ -95,9 +106,10 @@ window.hwAccount=({pop,toast,esc,ic,change,replace,read,guest,redraw,go})=>{
     const {data,error}=await client.from('profiles').update({nickname:nick,avatar:choice}).eq('id',user.id).select('id,nickname,avatar,muted_until').single()
     if(error||!data)throw error
     if(active!==epoch)return
+    profileRequest++
     profile=data
     if(err.isConnected)modal.close()
-    redraw(true);toast('资料已更新')
+    showProfile();toast('资料已更新')
    }catch{err.textContent='保存失败，请检查网络或重新登录。';btn.disabled=false}
   }
  }
@@ -137,19 +149,32 @@ window.hwAccount=({pop,toast,esc,ic,change,replace,read,guest,redraw,go})=>{
    toast('已退出，当前为本机游客')
   }catch{button.disabled=false;toast('退出未完成，请检查网络后重试')}
  }
- async function fetchProfile(stamp,refresh){
+ // Late profile/role responses must not remount a lesson, close an editor or
+ // replace the chat composer. Only patch the visible identity controls.
+ function showProfile(){
+  for(const el of document.querySelectorAll('#mast .avatar .hwFace, .hwBanner .hwFace, #modal[open] .hwIdentity .hwFace'))el.outerHTML=avatar(profile?.avatar)
+  for(const el of document.querySelectorAll('.hwBanner b, #modal[open] .hwIdentity h3'))el.textContent=name()
+  const identity=$('#modal[open] .hwIdentity')
+  if(identity){
+   identity.querySelector('small').firstChild.textContent=(mod?'社区管理员':'已登录')+' · '
+   identity.querySelector('#hwEdit').disabled=!profile
+  }
+  window.dispatchEvent(new Event('hw-profile-ready'))
+ }
+ async function fetchProfile(stamp){
   if(!user||stamp!==epoch)return
+  const request=++profileRequest
   try{
    const [res,role]=await Promise.all([
     client.from('profiles').select('id,nickname,avatar,muted_until').eq('id',user.id).single(),
     client.rpc('is_moderator')
    ])
-   if(stamp!==epoch)return
+   if(stamp!==epoch||request!==profileRequest)return
    if(res.error||res.data?.id!==user.id)throw Error()
    profile=res.data
    mod=!role.error&&role.data===true
-   if(refresh)redraw(true)
-  }catch{if(stamp===epoch)toast('个人资料暂时无法加载。可在账号菜单中重试。')}
+   showProfile()
+  }catch{if(stamp===epoch&&request===profileRequest)toast('个人资料暂时无法加载。可在账号菜单中重试。')}
  }
  let initialized=false
  async function useSession(session){
@@ -164,27 +189,16 @@ window.hwAccount=({pop,toast,esc,ic,change,replace,read,guest,redraw,go})=>{
   user=next
   change(user?.id||null)
   if(!user){
-   loading=false
    redraw(true);changed()
    if(authError&&first)login()
    return
   }
-  loading=true
-  // Never leave the previous learner's notes or room visible across sessions.
-  const screen=$('#app')
-  screen.innerHTML='<section class="wrap hwWait" role="status">正在读取个人学习记录…</section>'
-  $('#mast').replaceChildren()
-  sync=window.makeCloudSync({client,user,read,replace,guest,notify:toast,changed,
-   conflict:info=>{if(loading)pending=info;else conflict(info)}})
-  const tasks=Promise.all([fetchProfile(stamp,false),sync.start()])
-  let timer
-  await Promise.race([tasks,new Promise(resolve=>{timer=setTimeout(resolve,5500)})])
-  clearTimeout(timer)
-  if(stamp!==epoch)return
-  loading=false
+  // change() already selected the SDK session's local record. Capture its
+  // baseline before rendering, as lesson deep links can record a visit.
+  sync=window.makeCloudSync({client,user,read,replace,guest,notify:toast,changed,conflict})
+  sync.start()
   redraw(true);changed()
-  if(pending)conflict(pending)
-  if(!profile)tasks.then(()=>{if(profile&&stamp===epoch&&!modal.open&&!document.activeElement?.matches('input,textarea,[contenteditable]'))redraw(true)})
+  fetchProfile(stamp)
  }
  async function boot(){
   const url=new URL(location.href),params=url.searchParams
@@ -223,7 +237,7 @@ window.hwAccount=({pop,toast,esc,ic,change,replace,read,guest,redraw,go})=>{
    else if(returned)login()
   }
  }
- const chat=()=>({client,user:user?{id:user.id}:null,profile,avatar,login,ready,mod})
- return {boot,login,header,panel,show,edit,changed,status,save:()=>sync?.save(),name,chat,active:()=>!!user}
+ const chat=()=>({client,user:user?{id:user.id}:null,profile,avatar,login,ready,mod,identity:()=>({profile,mod})})
+ return {boot,login,header,panel,show,edit,changed,status,startHint,save:()=>sync?.save(),name,chat,active:()=>!!user}
 }
 })()
