@@ -3,7 +3,7 @@
 'use strict'
 
 const copy = value => JSON.parse(JSON.stringify(value))
-const setFields = ['lab','pass','wrong','right','stars','partStars','identify','solved','quizWrong']
+const setFields = ['lab','pass','wrong','right','stars','chapterStars','partStars','identify','solved','quizWrong']
 const list = a => Array.isArray(a) ? a : []
 const keys = (a,b) => [...new Set([...Object.keys(a||{}), ...Object.keys(b||{})])].filter(k=>/^\d+$/.test(k))
 // Postgres jsonb and the browser need not return object fields in the same order.
@@ -33,6 +33,7 @@ function merge(local,other,fromGuest){
     return combined
   }
   for(const k of setFields)result[k]=[...new Set([...list(local[k]),...list(other[k])])]
+  if(!result.chapterStars.length)delete result.chapterStars
   if(local.studio||other.studio)result.studio=window.HWStudio.merge(local.studio,other.studio)
   result.done=result.lab.filter(id=>result.pass.includes(id))
   result.right=result.right.filter(id=>!result.wrong.includes(id))

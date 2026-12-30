@@ -9,7 +9,7 @@ function avatar(i){
  return `<span class="hwFace" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="${bg}"/><g stroke="${ink}" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="${extras[j]}"/><rect x="8" y="14" width="24" height="16" rx="7" fill="white"/><path d="M5 20v4m30-4v4M15 20v3M25 20v3m-7 3h4"/></g></svg></span>`
 }
 const $=s=>document.querySelector(s)
-const emptyProgress=o=>!o||(!o.done?.length&&!o.lab?.length&&!o.pass?.length&&!o.stars?.length&&!o.right?.length&&!o.wrong?.length&&!o.partStars?.length&&!o.identify?.length&&!o.solved?.length&&!o.calcWrong?.length&&!['values','notes','manual','project','step','compare','drills','studio'].some(k=>Object.keys(o[k]||{}).length))
+const emptyProgress=o=>!o||(!o.done?.length&&!o.lab?.length&&!o.pass?.length&&!o.stars?.length&&!o.chapterStars?.length&&!o.right?.length&&!o.wrong?.length&&!o.partStars?.length&&!o.identify?.length&&!o.solved?.length&&!o.calcWrong?.length&&!['values','notes','manual','project','step','compare','drills','studio'].some(k=>Object.keys(o[k]||{}).length))
 const storageKey='hwlab-session-v1'
 const returnKey='hwlab-return-v1'
 // OAuth provider tokens are unnecessary after the Supabase session is created.

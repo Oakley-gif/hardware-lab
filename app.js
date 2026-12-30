@@ -114,6 +114,7 @@ function applySnapshot(data){
   next.project=db.project
  }
  if(!next.studio)delete db.studio
+ if(!next.chapterStars)delete db.chapterStars
  Object.assign(db,next)
  return true
 }
@@ -165,20 +166,117 @@ function row(n,active=false){
  const c=courses[n-1]||{},done=db.done.includes(n),cur=n===current()&&!done
  return `<a href="#lesson/${n}${done?'/1':''}" ${active===true?'aria-current="page"':''} class="row ${cur?'now':''} ${done?'done':''}"><span class="index">${done?ic('check',16):cur?ic('play',12):serial(n)}</span><span>${esc(c.title||'')}</span>${cur?`<small>${db.step[n]?'继续':'开始'}</small>`:`<small>${c.minutes} 分钟</small>`}${ic('right',15)}</a>`
 }
+// A chapter is identified by the permanent ID of its first lesson. Saving it
+// must not change the independent list of lessons that the learner marked.
+const chapterIndex=new Map(chapters.flat().map(ch=>[ch[1][0],ch]))
+const chapterMarks=()=>db.chapterStars||[]
+const markCount=()=>db.stars.length+chapterMarks().length
+const favoriteLink=()=>`<a class="favLink" href="#favorites">${ic('mark',17)}我的收藏<small data-fav-count>${markCount()}</small></a>`
+function markButton(id,kind='lesson',text=false){
+ const chapter=kind==='chapter'
+ const name=chapter?chapterIndex.get(id)[0]:courses[id-1].title
+ const on=(chapter?chapterMarks():db.stars).includes(id)
+ const hint=(on?'取消收藏':'收藏')+(chapter?'章节':'课程')+'「'+name+'」'
+ const caption=chapter?(on?'已收藏本章':'收藏本章'):(on?'已收藏':'收藏本课')
+ return `<button type="button" class="favMark${text?' withText':''}${on?' marked':''}" ${chapter?'data-chapter-star':'data-star'}="${id}" aria-pressed="${on}" aria-label="${esc(hint)}" title="${esc(hint)}">${ic('mark',text?17:18)}${text?caption:''}</button>`
+}
+function markedRow(id,at=0){
+ return `<div class="favLine">${row(id,id===at)}${markButton(id)}</div>`
+}
+function refreshMarks(){
+ $$('.favMark').forEach(b=>{
+   const id=Number(b.dataset.star||b.dataset.chapterStar),chapter=b.hasAttribute('data-chapter-star')
+   const on=(chapter?chapterMarks():db.stars).includes(id)
+   if(on===b.classList.contains('marked'))return
+   const tmp=document.createElement('div')
+   tmp.innerHTML=markButton(id,chapter?'chapter':'lesson',b.classList.contains('withText'))
+   const fresh=tmp.firstElementChild
+   b.className=fresh.className
+   b.title=fresh.title
+   b.setAttribute('aria-label',fresh.title)
+   b.setAttribute('aria-pressed',String(on))
+   b.innerHTML=fresh.innerHTML
+ })
+ $$('[data-fav-count]').forEach(el=>el.textContent=markCount())
+}
+function toggleMark(button){
+ const chapter=button.hasAttribute('data-chapter-star')
+ const id=Number(chapter?button.dataset.chapterStar:button.dataset.star)
+ if(!(chapter?chapterIndex.has(id):routeIds.includes(id)))return
+ const ids=chapter?chapterMarks():db.stars
+ const was=ids.includes(id)
+ if(was)remove(ids,id)
+ else add(ids,id)
+ if(chapter){
+   if(ids.length)db.chapterStars=ids
+   else delete db.chapterStars
+ }
+ save()
+ if($('#savedCollection'))reflectProgress?.()
+ else refreshMarks()
+ if(saved)toast(was?(chapter?'已取消整章收藏，单课收藏保留':'已取消单课收藏'):(chapter?'已收藏整章':'已收藏本课')+'，可在「我的收藏」复习')
+}
+function favorites(){
+ main.innerHTML=`<div class="wrap sub narrow" id="savedCollection">
+ <div class="crumb"><a href="#home">${ic('back',17)}学习路线</a>${ic('right',14)}<a href="#me">我的学习</a></div>
+ ${titleBar('我的收藏','点课名回顾原理，点「实验」重新动手。整章和单课分别保存。')}
+ <div class="favControls"><div class="seg" id="savedTabs"></div>
+ <label class="favSearch">${ic('search',18)}<input type="search" id="savedQuery" placeholder="查找章节或课程" aria-label="查找已收藏的章节或课程"></label></div>
+ <div id="savedList"></div>
+ <p class="favStorage">${account.active()?'收藏随当前账号的学习记录同步。':'游客收藏保存在当前浏览器，可在「我的学习」中备份。'}</p></div>`
+ let kind=0
+ const input=$('#savedQuery')
+ const normalize=t=>t.toLowerCase().normalize('NFKC').replace(/\s+/g,'')
+ function paint(){
+   const selected=chapterMarks(),q=normalize(input.value)
+   const chaptersSaved=selected.length,lessonsSaved=db.stars.length
+   const tabs=['全部','章节','单课']
+   $('#savedTabs').innerHTML=tabs.map((label,i)=>`<button data-saved-tab="${i}" aria-pressed="${kind===i}">${label} ${[markCount(),chaptersSaved,lessonsSaved][i]}</button>`).join('')
+   const contains=t=>normalize(t).includes(q)
+   const list=ids=>ids.map(n=>{
+    const note=db.notes[n]?.trim()
+    return `<div class="favReview"><a href="${permalink(n,1)}"><span class="favNumber">${serial(n)}</span><span>${esc(courses[n-1].title)}${note?`<small>${esc(note.slice(0,90))}</small>`:''}</span></a><a class="favLab" href="${permalink(n,2)}" aria-label="重做实验 · ${esc(courses[n-1].title)}">${ic('lab',16)}实验</a>${markButton(n)}</div>`
+   }).join('')
+   const blocks=[]
+   for(const [key,[title,ids]] of chapterIndex){
+     const stage=stages[part(key)],name=stage+' '+title
+     const matches=id=>contains(name)||contains(courses[id-1].title)||contains('第'+serial(id)+'课')
+     const whole=selected.includes(key)&&kind!==2
+     const shown=ids.filter(id=>(whole||kind!==1&&db.stars.includes(id))&&matches(id))
+     if(!shown.length)continue
+     blocks.push(`<section class="panel favGroup" id="savedChapter${key}"><div class="favHeader"><div><div class="mini">${esc(stage)} · 第 ${serial(key)}–${serial(ids.at(-1))} 课</div><h3>${esc(title)}</h3></div>${markButton(key,'chapter',true)}</div>${list(shown)}</section>`)
+   }
+   const empty=markCount()?'暂时没有匹配的收藏':'还没有收藏'
+   $('#savedList').innerHTML=blocks.join('')||`<div class="panel favBlank">${ic('mark',34)}<h3>${empty}</h3>${markCount()?'<button class="link" id="savedReset">查看全部收藏</button>':'<p>在学习路线点章节名或课名右侧的书签，想再学的内容就会出现在这里。</p><a class="btn" href="#home">去学习路线</a>'}</div>`
+   if($('#savedReset'))$('#savedReset').onclick=()=>{input.value='';kind=0;paint()}
+ }
+ $('#savedTabs').onclick=e=>{
+   const tab=e.target.closest('[data-saved-tab]')
+   if(!tab)return
+   kind=+tab.dataset.savedTab
+   paint()
+   $('#savedTabs button[aria-pressed=true]').focus({preventScroll:true})
+ }
+ input.oninput=paint
+ reflectProgress=paint
+ paint()
+}
+
+
 function lessonRows(i,at=0,showAll=false){
  const target=at||(group(i).includes(current())?current():group(i).find(n=>!db.done.includes(n))||group(i)[0])
  return chapters[i].map(([title,ids])=>{
   const count=ids.filter(n=>db.done.includes(n)).length
   const open=showAll||(!at&&i===9)||ids.includes(target)
   const tag=count===ids.length?ic('check',15):count?count+' / '+ids.length:''
-  return `<details class="chapter" ${open?'open':''}><summary><span>${serial(ids[0])}–${serial(ids.at(-1))}</span><b>${title}</b><small>${tag}</small>${ic('down',15)}</summary><div class="chapterList">${ids.map(n=>row(n,n===at)).join('')}</div></details>`
+  return `<div class="favChapter"><details class="chapter" ${open?'open':''}><summary><span>${serial(ids[0])}–${serial(ids.at(-1))}</span><b>${title}</b><small>${tag}</small>${ic('down',15)}</summary><div class="chapterList">${ids.map(n=>markedRow(n,at)).join('')}</div></details>${markButton(ids[0],'chapter')}</div>`
  }).join('')
 }
 function home(){
  const list=db.view==='list'
  main.innerHTML=`<div class="wrap homepage">${hero()}${launchers()}${window.HWStudio.shortcut(db,ic)}
  ${db.last<=30&&db.done.length<total&&!db.done.includes(31)?`<div class="newStart">${ic('school',20)}<span>新增零基础路线，原有学习进度已保留。</span><a class="link" href="#lesson/31/1">从认识元件开始 ${ic('arrow',16)}</a></div>`:''}
- <div class="sectionHead"><h2>学习路线</h2><span class="count">${stages.length} 个阶段 <i>·</i> ${total} 节课</span>
+ <div class="sectionHead"><h2>学习路线</h2><span class="count">${stages.length} 个阶段 <i>·</i> ${total} 节课</span>${favoriteLink()}
  <div class="total"><span>总进度 <b>${Math.round(db.done.length/total*100)}%</b></span>${progress(db.done.length,total)}</div>
  <div class="seg view">${['grid','list'].map((v,i)=>`<button data-act="${v}" aria-label="${i?'列表':'卡片'}视图" aria-pressed="${db.view===v}">${ic(v,18)}</button>`).join('')}</div></div>
  <div class="stages curriculum ${list?'compact':''}">${stages.map((t,i)=>{
@@ -608,7 +706,8 @@ function lesson(n,s){
  main.innerHTML=`<div class="wrap sub"><div class="crumb"><a href="#home">${ic('back',17)}学习路线</a>${ic('right',14)}<span>${stages[i]}</span>${ic('right',14)}第 ${serial(n)} 课</div>
  <div class="columns"><aside><article class="stage s${i%6}"><div class="stageTop"><div><div class="stageNum">STAGE ${num(i+1)}</div><h3>${stages[i]}</h3></div>${stageArt(i)}</div><div class="rows">${lessonRows(i,n)}</div></article>
  <div class="asideNote"><b>过关方法</b>先读原理，再完成实验和随堂测验。两项都通过后，本课会自动标为完成。<a class="link" href="#practice/lesson/${n}">同课加练 2 题 ${ic('arrow',16)}</a></div></aside>
- <div class="panel lesson"><div class="between"><span class="mini">LESSON ${serial(n)} <i>·</i> ${ic('time',16)} ${c.minutes} 分钟</span><div class="flex"><button class="link" data-note="${n}">${ic('quiz',16)}笔记</button><button data-star="${n}" class="link"></button></div></div>
+ <div class="panel lesson"><div class="between"><span class="mini">LESSON ${serial(n)} <i>·</i> ${ic('time',16)} ${c.minutes} 分钟</span><div class="flex"><button class="link" data-note="${n}">${ic('quiz',16)}笔记</button>${markButton(n,"lesson",true)}</div></div>
+ <div class="favCurrent"><span>${esc(chapterOf(n)[0])}</span>${markButton(chapterOf(n)[1][0],"chapter",true)}${favoriteLink()}</div>
  <h1>${esc(c.title)}</h1><p class="goal${s===0?' ideaMeaning':''}">${esc(s===0?window.lessonIdeas[n].meaning:c.goal)}</p>
  <div class="steps">${['学原理','动手实验','随堂测验'].map((t,j)=>`<a href="${permalink(n,j+1)}" aria-current="${s===j?'step':'false'}"><span>${[false,db.lab.includes(n),db.pass.includes(n)][j]?ic('check',14):j+1}</span>${t}</a>`).join('')}</div>
  ${s===0?explain(n):s===1?'<div id="experiment"></div>':'<div id="quiz"></div>'}
@@ -619,7 +718,6 @@ function lesson(n,s){
  const asideList=$('aside .rows')
  const activeRow=asideList.querySelector('[aria-current="page"]')
  if(activeRow&&asideList.clientHeight)asideList.scrollTop=Math.max(0,activeRow.getBoundingClientRect().top-asideList.getBoundingClientRect().top-asideList.clientHeight/2)
- const star=$('[data-star]')
  if(s===0){
  const entry=document.createElement('div')
  entry.className='learningPrompt'
@@ -649,13 +747,11 @@ function lesson(n,s){
  if($('#showOptional'))$('#showOptional').onclick=()=>$('#lessonExtra').scrollIntoView({block:'start'})
  if($('#showRtl'))$('#showRtl').onclick=()=>$('#rtlHost').scrollIntoView({block:'start'})
  }
- const starText=()=>{star.innerHTML=ic('mark',17)+(db.stars.includes(n)?'已收藏':'收藏');star.classList.toggle('marked',db.stars.includes(n))}
- starText();star.onclick=()=>{if(db.stars.includes(n))remove(db.stars,n);else add(db.stars,n);save();starText()}
  if(!s)predict(n)
  if(s===2&&db.pass.includes(n)&&db.lab.includes(n))$('#quiz').before(Object.assign(document.createElement('p'),{className:'passed',textContent:'本课已通过，可以重做练习或继续下一课。'}))
  const restoreLab=s===1&&mountLab(n)
  reflectProgress=()=>{
-  starText()
+  refreshMarks()
   const steps=$$('.steps span')
   steps[1].innerHTML=db.lab.includes(n)?ic('check',14):'2'
   steps[2].innerHTML=db.pass.includes(n)?ic('check',14):'3'
@@ -885,7 +981,7 @@ function exercise(type,section,level){
 }
 function dashboard(){
  const n=current(),complete=db.done.length===total
- main.innerHTML=`<div class="wrap sub">${titleBar('我的学习',saved?'查看课程、实验、错题与实训记录。':'此浏览器无法保存进度，离开前请导出备份。',`<button data-act="backup" class="btn secondary">${ic('save')}备份与恢复</button>`)}
+ main.innerHTML=`<div class="wrap sub">${titleBar('我的学习',saved?'查看课程、实验、错题与实训记录。':'此浏览器无法保存进度，离开前请导出备份。',`<div class="favActions">${favoriteLink()}<button data-act="backup" class="btn secondary">${ic('save')}备份与恢复</button></div>`)}
  ${account.panel()}
  ${window.HWStudio.shortcut(db,ic)}
  <div class="panel stats">${[['完成课程',db.done.length,total],['实验达标',db.lab.length,total],['练习答对',db.right.length,bank.length],['待复习',db.wrong.length,bank.length]].map(([t,v,m],i)=>`<a href="${['#home','#labs','#practice','#practice/wrong'][i]}"><div class="between">${t} ${ic('right',17)}</div><h2>${v}<small> / ${m}</small></h2>${progress(v,m)}</a>`).join('')}</div>
@@ -893,7 +989,8 @@ function dashboard(){
  <div class="duo"><div class="panel"><h3>阶段进度</h3>${stages.map((s,i)=>{
  const ids=group(i),co=ids.filter(k=>db.done.includes(k)).length
  return `<a class="row" href="#lesson/${ids.find(k=>!db.done.includes(k))||ids[0]}"><span class="index">${num(i+1)}</span>${s}<small>${co} / ${ids.length}</small>${ic('right',16)}</a>`
- }).join('')}</div><div class="panel"><h3>收藏的课程</h3>${db.stars.map(row).join('')||'<p>点课程标题旁的「收藏」，就能在这里快速回顾。</p>'}<h3>学习工具</h3><button class="link" data-act="diagnose">${ic('target')}重新测测起点</button><button class="link" data-act="glossary">${ic('book')}查阅术语词典</button><a class="link" href="#parts">${ic('chip')}元件图鉴 · 已认出 ${db.identify.length} 种</a><a class="link" href="#clinic">${ic('target')}故障诊所 · 已结案 ${db.solved.length} 起</a><a class="link" href="#project">${ic('flag')}毕业设计</a></div></div>${awards()}${notebook()}</div>`
+ }).join('')}</div><div class="panel"><h3>我的收藏</h3><a href="#favorites" class="favSummary">${ic('mark',19)}${chapterMarks().length} 个章节 · ${db.stars.length} 节单课 ${ic('right',16)}</a>
+ ${markCount()?chapterMarks().slice(-3).reverse().map(k=>`<a class="row" href="#favorites/${k}">${ic('book',16)}${esc(chapterIndex.get(k)[0])}<small>整章</small>${ic('right',16)}</a>`).join('')+db.stars.slice(-3).reverse().map(n=>row(n)).join(''):'<p>点学习路线上的书签，可以收藏整章或一节课。</p>'}<h3>学习工具</h3><button class="link" data-act="diagnose">${ic('target')}重新测测起点</button><button class="link" data-act="glossary">${ic('book')}查阅术语词典</button><a class="link" href="#parts">${ic('chip')}元件图鉴 · 已认出 ${db.identify.length} 种</a><a class="link" href="#clinic">${ic('target')}故障诊所 · 已结案 ${db.solved.length} 起</a><a class="link" href="#project">${ic('flag')}毕业设计</a></div></div>${awards()}${notebook()}</div>`
  $('#downloadNotes').onclick=exportNotes
 }
 function pop(title,content){
@@ -963,6 +1060,10 @@ function validateProgress(data){
  if(!Array.isArray(data[k])||!data[k].every(n=>isQ?valid(n,0,bank.length-1):valid(n)))throw Error()
  next[k]=[...new Set(data[k])]
  }
+ if(Array.isArray(data.chapterStars)){
+ const keys=[...new Set(data.chapterStars.filter(id=>chapterIndex.has(id)))]
+ if(keys.length)next.chapterStars=keys
+ }
  next.done=next.lab.filter(n=>next.pass.includes(n));next.last=data.last;next.view=data.view==='list'?'list':'grid'
  for(let n=1;n<=total;n++){
  if(valid(data.step?.[n],1,3))next.step[n]=data.step?.[n]
@@ -1000,7 +1101,7 @@ function validateProgress(data){
 }
 function backup(){
  const destination=storageKey
- pop('备份与恢复',`<p>将课程、笔记、实训、元件收藏、错题、工程实训草稿和项目记录保存为 JSON。换设备时，可以在新浏览器中导入。代码编辑器里的临时修改请另行复制。</p><div class="actions"><button class="btn" id="export">${ic('save')}导出进度</button><button class="btn secondary" id="import">导入备份</button><input type="file" hidden id="file" accept=".json"></div><div id="importInfo" role="status"></div>`)
+ pop('备份与恢复',`<p>将课程、笔记、实训、章节与单课收藏、元件收藏、错题、工程实训草稿和项目记录保存为 JSON。换设备时，可以在新浏览器中导入。代码编辑器里的临时修改请另行复制。</p><div class="actions"><button class="btn" id="export">${ic('save')}导出进度</button><button class="btn secondary" id="import">导入备份</button><input type="file" hidden id="file" accept=".json"></div><div id="importInfo" role="status"></div>`)
  $('#export').onclick=()=>{
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify({format:key,data:db})],{type:'application/json'}))
  a.href=url;a.download='hardware-lab-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)
@@ -1014,7 +1115,7 @@ function backup(){
  const {format,data}=JSON.parse(await file.text())
  if(format!==key||!info.isConnected||storageKey!==destination)throw Error()
  const next=validateProgress(data)
- info.innerHTML=`<p>备份中已完成 ${next.done.length} 课。${account.active()?'确认后将覆盖当前账号的学习进度并同步到云端。':'确认后将覆盖本浏览器的游客学习进度。'}</p><button class="btn" id="restore">确认恢复</button>`
+ info.innerHTML=`<p>备份中已完成 ${next.done.length} 课，收藏 ${next.chapterStars?.length||0} 个章节和 ${next.stars.length} 节单课。${account.active()?'确认后将覆盖当前账号的学习进度并同步到云端。':'确认后将覆盖本浏览器的游客学习进度。'}</p><button class="btn" id="restore">确认恢复</button>`
  $('#restore').onclick=()=>{if(storageKey!==destination)return;db=next;save();dialog.close();go('#me');toast('学习进度已恢复')}
  }catch{info.textContent='无法读取这个备份，请选择从本站导出的 JSON 文件。'}
  }
@@ -1048,7 +1149,7 @@ function sources(){
 }
 function profile(){
  if(account.active())return account.show()
- pop('游客学习档案',`<div class="profile"><img src="art/avatar.svg" width="62" alt=""><div><h3>已完成 ${db.done.length} / ${total} 课</h3>${progress(db.done.length,total)}</div></div><div class="sources"><button data-act="login">登录并同步进度 ${ic('arrow')}</button><a href="#awards">成就中心 ${ic('trophy')}</a><a href="#rank">学习排行榜 ${ic('chart')}</a><a href="#me">我的学习 ${ic('right')}</a><button data-act="glossary">术语词典 ${ic('book')}</button><a href="#practice/wrong">错题本（${db.wrong.length}） ${ic('quiz')}</a><button data-act="backup">备份与恢复 ${ic('save')}</button></div>`)
+ pop('游客学习档案',`<div class="profile"><img src="art/avatar.svg" width="62" alt=""><div><h3>已完成 ${db.done.length} / ${total} 课</h3>${progress(db.done.length,total)}</div></div><div class="sources"><button data-act="login">登录并同步进度 ${ic('arrow')}</button><a href="#favorites">我的收藏 ${ic('mark')}</a><a href="#awards">成就中心 ${ic('trophy')}</a><a href="#rank">学习排行榜 ${ic('chart')}</a><a href="#me">我的学习 ${ic('right')}</a><button data-act="glossary">术语词典 ${ic('book')}</button><a href="#practice/wrong">错题本（${db.wrong.length}） ${ic('quiz')}</a><button data-act="backup">备份与恢复 ${ic('save')}</button></div>`)
 }
 function go(hash){
  if(location.hash!==hash){location.hash=hash;return}
@@ -1064,8 +1165,8 @@ function route(){
  const alias=({network:71,mos:75,flipflop:83})[location.hash.slice(1)]
  if(Number.isInteger(alias))history.replaceState(null,'',jumpToLab(alias))
  const [p,a,b,c]=location.hash.slice(1).split('/'),n=Number(a),valid=Number.isInteger(n)&&n>=1&&n<=total
- const active=nav.find(x=>x[0]===({highspeed:'home',si:'labs',daily:'practice',clinic:'labs',tools:'labs',glossary:'parts',manual:'me',project:'me',awards:'me'}[p]||p))||nav[0]
- head(active[0]);document.title=(p==='lesson'&&valid?courses[n-1].title:({highspeed:'高速信号设计',si:'高速链路调试台',clinic:'故障诊所',project:'温度记录板',manual:'阶段实训',tools:'工程计算器',daily:'每日一练',glossary:'随堂词典',awards:'成就中心'}[p]||active[2]))+' · 硬件研习社'
+ const active=nav.find(x=>x[0]===({highspeed:'home',si:'labs',daily:'practice',clinic:'labs',tools:'labs',glossary:'parts',manual:'me',project:'me',awards:'me',favorites:'me'}[p]||p))||nav[0]
+ head(active[0]);document.title=(p==='lesson'&&valid?courses[n-1].title:({highspeed:'高速信号设计',si:'高速链路调试台',clinic:'故障诊所',project:'温度记录板',manual:'阶段实训',tools:'工程计算器',daily:'每日一练',glossary:'随堂词典',awards:'成就中心',favorites:'我的收藏'}[p]||active[2]))+' · 硬件研习社'
  inbox?.paintHeader()
  const ctx={db,save,ic,esc,toast,pop,lessonLink:id=>permalink(id,1)}
  const stage=stageOrder(a)
@@ -1107,9 +1208,11 @@ function route(){
  else if(p==='labs')laboratory(stage)
  else if(p==='practice'&&a)exercise(a,a==='set'?stageOrder(b):+b,+c)
  else if(p==='practice')practice()
+ else if(p==='favorites')favorites()
  else if(p==='me')dashboard()
  else home()
  window.scrollTo(0,0)
+ if(p==='favorites'&&chapterMarks().includes(n))$('#savedChapter'+n)?.scrollIntoView({block:'start'})
  if(p==='lesson'&&c==='extra'&&$('#showOptional')){
   const target=$('#lessonExtra')
   requestAnimationFrame(()=>{if(target.isConnected)target.scrollIntoView({block:'start'})})
@@ -1126,6 +1229,7 @@ document.addEventListener('click',async e=>{
   }
  }
  if(!b)return
+ if(b.matches('.favMark'))return toggleMark(b)
  if(b.dataset.device)return lookPart(+b.dataset.device)
  if(b.dataset.note)return noteOf(+b.dataset.note)
  if(b.dataset.act==='nickname'){

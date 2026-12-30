@@ -288,3 +288,96 @@ aside .stageTop{min-height:105px}
 .step .methodNote{background:#f0f8f8;color:#174e53;padding:13px 17px;border-radius:10px;margin:12px 0 14px;font-size:15px}
 .step .methodNote b{display:block;background:none;color:#02685e;width:auto;height:auto;font:600 15px/1.7 var(--font);margin-bottom:3px}
 .step .methodNote p{line-height:1.8}
+
+/* Chapter and course bookmarks */
+.favLink,.favMark,.favSummary,.favCurrent,.favActions,.favControls,.favSearch,.favHeader,.favReview,.favReview a,.favLine{display:flex;align-items:center;gap:7px}
+.favLink,.favSummary{border-radius:10px;background:#fff6de;color:#8b530f;font-size:14px;font-weight:600;line-height:1.35;padding:9px 13px;white-space:nowrap;width:fit-content}
+.favLink:hover,.favSummary:hover{background:#ffedbd}
+.favLink>svg,.favSummary>svg:first-child{fill:#ffcf4f;stroke:#b57711}
+.favLink small{font-size:13px;font-weight:650}
+.favMark{height:38px;min-width:35px;flex-shrink:0;justify-content:center;padding:0 6px;border-radius:8px;color:#8094b0;gap:4px}
+.favMark:hover{color:#975708;background:#fff6dc}
+.favMark.withText{font-size:14px;color:var(--blue);white-space:nowrap;padding-inline:6px}
+.favMark.marked{color:#995a08}
+.favMark.marked svg{fill:#ffcf4f;stroke:#b7760b;stroke-width:1.8}
+.favChapter{position:relative;min-width:0}
+.favChapter+.favChapter{border-top:1px solid #e7edf5}
+.favChapter>.favMark{position:absolute;top:3px;right:0}
+.favChapter .chapter>summary{padding-right:4px;margin-right:36px}
+.favLine{gap:1px;min-width:0}
+.favLine .row{flex:1;min-width:0;padding-right:6px}
+.favLine .row>svg{display:none}
+.favLine .row small{font-size:12px}
+.favChapter .chapterList{padding-bottom:5px}
+.favCurrent{font-size:14px;color:var(--gray);margin:6px 0 4px;flex-wrap:wrap;line-height:1.45}
+.favCurrent>span{font-weight:550;color:#536781}
+.favCurrent .favLink{background:none;color:#8b530f;padding:6px 0 6px 8px;margin-left:auto}
+.favActions{gap:12px;flex-wrap:wrap}
+.favActions .favLink{min-height:44px}
+.favSummary{margin:0 0 15px;min-height:44px;width:100%;gap:10px}
+.favSummary>svg:last-child{margin-left:auto}
+.favControls,.favHeader{justify-content:space-between;gap:14px;flex-wrap:wrap}
+.favControls{margin:20px 0}
+.favControls .seg button{padding:8px 17px}
+.favSearch{border:1px solid #d8e2ee;color:#6b809c;border-radius:11px;padding:8px 14px;background:white;min-height:44px}
+.favSearch:focus-within{border-color:var(--blue)}
+.favSearch input{background:none;border:0;outline:0;color:var(--navy);font-size:15px;width:100%;min-width:0}
+.favGroup{padding:20px 24px 10px}
+.favGroup+.favGroup{margin-top:16px}
+.favHeader{border-bottom:1px solid #e5edf7;padding-bottom:15px}
+.favHeader .mini{font-size:13px;letter-spacing:0;margin-bottom:5px}
+.favGroup h3{font-size:20px}
+.favReview{min-height:58px;gap:14px}
+.favReview+.favReview{border-top:1px solid #eff3f9}
+.favReview>a:first-child{flex:1;min-width:0;gap:11px;padding:12px 0;font-weight:550;color:var(--navy);line-height:1.5}
+.favReview>a:first-child:hover{color:var(--blue)}
+.favReview a span+span{min-width:0;overflow-wrap:anywhere}
+.favReview small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-top:4px;color:#6a7b96;font-size:13px;font-weight:400}
+.favNumber{font:600 14px/1.5 Consolas,monospace;color:#537191}
+.favLab{color:var(--blue);padding:7px 0;gap:5px;font-size:14px}
+.favStorage{color:var(--gray);font-size:14px;margin-top:20px}
+.favBlank{text-align:center;padding:44px 20px}
+.favBlank>svg{fill:#ffe59c;color:#b4760b}
+.favBlank p{color:var(--gray);font-size:15px;margin:9px auto;max-width:400px}
+.favBlank .link,.favBlank .btn{margin:16px auto 0}
+@media(max-width:900px){
+ .sectionHead .count{display:none}
+ .favLink{padding:8px 10px}
+}
+@media(max-width:680px){
+ .sectionHead{flex-wrap:wrap;gap:10px}
+ .sectionHead .total{order:5;width:100%;margin-left:0;gap:10px}
+ .sectionHead .total .bar{display:block;flex:1}
+ .sectionHead .favLink{margin-left:auto}
+ .sectionHead .favLink,.favCurrent .favLink,.favMark.withText{font-size:13px;gap:3px}
+ .favCurrent{margin-top:4px;gap:4px;font-size:13px}
+ .favCurrent .favMark.withText{padding-inline:1px}
+ .favCurrent .favLink{padding-left:1px}
+ .favCurrent>span{max-width:calc(100% - 179px)}
+ .favLine .row{gap:6px}
+ .favLine .row small{font-size:11px}
+ .favActions .favLink{min-height:40px}
+ .favControls{gap:10px}
+ .favControls .seg,.favSearch{width:100%}
+ .favControls .seg button{flex:1;justify-content:center;white-space:nowrap;padding:7px 5px;font-size:14px}
+ .favGroup{padding:14px 12px 5px}
+ .favHeader{gap:3px;padding-bottom:10px}
+ .favGroup h3{font-size:16px}
+ .favHeader .mini{font-size:12px}
+ .favReview{gap:8px;font-size:14px}
+ .favReview>a:first-child{gap:6px}
+ .favLab{font-size:13px;gap:2px}
+ .favReview .favMark{min-width:32px}
+}
+@media(max-width:375px){
+ .sectionHead h2{font-size:19px}
+ .sectionHead{gap:6px}
+ .sectionHead .favLink{padding-inline:6px;font-size:12px}
+ .favLine .row:not(.now) small{display:none}
+ .favCurrent>span{max-width:none;width:100%}
+ .favHeader{align-items:start}
+ .favHeader .favMark.withText{padding-inline:0}
+}
+.favBlank>svg{display:block;margin:0 auto 10px}
+.favGroup{scroll-margin-top:12px}
+#notice{width:max-content;max-width:calc(100% - 32px)}
