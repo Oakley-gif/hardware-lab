@@ -57,7 +57,7 @@ const chapters=[
  ],
  [['需求、调试与验收',[57,58,59,20,60,61],'围绕温度记录板，把需求拆成可测指标，记录测量值和复测结论。']],
  [['从逻辑门到呼吸灯',[21,22,23,24,25],'把数电课学过的逻辑门、触发器和计数器写成 Verilog，运行仿真验证输出。']],
- [['从自检到串口发送',[26,27,28,29,30],'先写自检，再分析状态、时序和跨时钟域信号，最后验证 UART 发送器。','从边沿、阻抗和反射入手，设计走线并用眼图检查采样裕量。']],
+ [['从自检到串口发送',[26,27,28,29,30],'先写自检，再分析状态、时序和跨时钟域信号，最后验证 UART 发送器。']],
  [
   ['从边沿到端接',[89,90,91,92],'先用边沿估算走线延时，再从阻抗台阶找出反射源，最后用串联电阻抑制振铃。'],
   ['从布线到眼图',[93,94,95,96],'沿参考面找回流路径，评估邻线干扰，再用差分偏斜和眼图检查接收端的采样裕量。']
@@ -533,10 +533,7 @@ function daily(stage,redo=false,section=0){
 
 function predict(n){
  const l=labs[n-1],root=$('#predict'),[a,b,u,v,q,answer]=contrasts[n-1]
- const terms=window.glossary.filter(t=>t[2]===n)
- root.innerHTML=`<div class="preview"><div class="between"><span class="mini">${ic('bulb')}先猜一猜</span><div class="seg"><button aria-pressed="true">${a}</button><button aria-pressed="false">${b}</button></div></div><p>${q}</p><div class="sketch"></div><div class="explain" aria-live="polite"></div></div>
- <div class="words">本课术语 ${terms.map(([name])=>`<button>${name.split(' · ')[0]} ${ic('right',14)}</button>`).join('')}</div>`
- root.querySelectorAll('.words button').forEach((btn,i)=>btn.onclick=()=>pop(terms[i][0],`<p>${esc(terms[i][1])}</p><div class="actions"><button data-act="close" class="btn">继续阅读</button><button class="link" data-act="glossary">查其他术语</button></div>`))
+ root.innerHTML=`<div class="preview"><div class="between"><span class="mini">${ic('bulb')}看图验证</span><div class="seg"><button aria-pressed="true">${a}</button><button aria-pressed="false">${b}</button></div></div><p>${q}</p><div class="sketch"></div><div class="explain" aria-live="polite"></div></div>`
  const buttons=[...root.querySelectorAll('.seg button')]
  const choose=(i,reveal)=>{
  const result=l.run(i?v:u,viz)
@@ -549,10 +546,53 @@ function predict(n){
 }
 
 
+function principleIntro(n){
+ const t=window.lessonIdeas[n]
+ return `<section class="ideaIntro">
+ <h2>${esc(t.title)}</h2>
+ <p>${esc(t.base)}</p>
+ <p>${esc(t.why)}</p>
+ <div class="words">点开看词义 ${window.glossary.filter(g=>g[2]===n).map(([name])=>`<button>${esc(name.split(' · ')[0])} ${ic('right',14)}</button>`).join('')}</div>
+ <div class="ideaCase"><div class="mini">${ic('bulb',18)}用一个例子看</div><p>${esc(t.example)}</p></div>
+ </section>
+ <section class="ideaCheck" aria-labelledby="reasonTitle">
+ <div class="between"><b>换个条件想一想</b><small>不计分，可重试</small></div>
+ <h3 id="reasonTitle">${esc(t.question)}</h3>
+ <div class="ideaOptions">${t.choices.map((v,i)=>`<button type="button" aria-pressed="false"><span>${i?'B':'A'}</span>${esc(v)}</button>`).join('')}</div>
+ <div class="ideaFeedback" aria-live="polite"></div>
+ </section>`
+}
+function setupReading(n){
+ const t=window.lessonIdeas[n]
+ const buttons=$$('.ideaOptions button'),msg=$('.ideaFeedback')
+ buttons.forEach((b,i)=>b.onclick=()=>{
+   const ok=t.correct===i
+   buttons.forEach(el=>{el.setAttribute('aria-pressed',String(el===b));el.classList.remove('ideaRight','ideaRetry')})
+   b.classList.add(ok?'ideaRight':'ideaRetry')
+   msg.innerHTML=`<b>${ok?'答对了。':'再想一下。'}</b>${esc(t.answer)}`
+   msg.classList.toggle('ideaRetry',!ok)
+ })
+ const terms=window.glossary.filter(g=>g[2]===n)
+ $$('.ideaIntro .words button').forEach((btn,i)=>btn.onclick=()=>pop(terms[i][0],`<p>${esc(terms[i][1])}</p><div class="actions"><button data-act="close" class="btn">继续阅读</button><button class="link" data-act="glossary">查其他术语</button></div>`))
+ $$('[data-read]').forEach(btn=>btn.onclick=()=>{
+   const dest=document.getElementById(btn.dataset.read)
+   dest.focus({preventScroll:true})
+   dest.scrollIntoView({block:'start'})
+ })
+}
+
+function methodNote(n,number){
+ const method=window.lessonIdeas[n].methods?.[number]
+ if(!method)return ''
+ return `<div class="methodNote"><b>${esc(method[0])}</b><p>${esc(method[1])}</p></div>`
+}
 function explain(n){
  const c=courses[n-1]
- return `<div class="principle">${partsIn(n)}<p class="intro">${esc(c.intro)}</p><div id="predict"></div>${c.steps.map(({title,body,formula,code},i)=>`<section class="step"><h3><b>${i+1}</b>${esc(title)}</h3><p>${esc(body)}</p>${formula?`<div class="formula">${esc(formula)}</div>`:''}${codeBlock(code)}</section>`).join('')}
- <div class="worked"><div class="mini">${ic('quiz')}例题推演</div><h3>${esc(c.example.title)}</h3><p>${esc(c.example.body)}</p>${codeBlock(c.example.code)}</div>
+ return `<div class="principle">${principleIntro(n)}
+ <section class="ideaDiagram" id="readDiagram" tabindex="-1"><h2>看图验证原理</h2>
+ ${partsIn(n)}<p class="intro">${esc(c.intro)}</p><div id="predict"></div></section>
+ <h2 id="readSteps" tabindex="-1">分步讲解</h2>${c.steps.map(({title,body,formula,code},i)=>`<section class="step"><h3><b>${i+1}</b>${esc(title)}</h3>${methodNote(n,i+1)}<p>${esc(body)}</p>${formula?`<div class="formula">${esc(formula)}</div>`:''}${codeBlock(code)}</section>`).join('')}
+ <div class="worked" id="readCase" tabindex="-1"><div class="mini">${ic('quiz')}例题推演</div><h3>${esc(c.example.title)}</h3><p>${esc(c.example.body)}</p>${codeBlock(c.example.code)}</div>
  <div class="callout warning">${ic('bulb',23)}<div><b>常见误区</b><p>${esc(c.pitfall)}</p></div></div>
  <details class="deep"><summary>${ic('chip')}深入一步 ${ic('down',16)}</summary><p>${esc(c.deep)}</p></details>
  <div id="lessonExtra"></div><div id="rtlHost"></div></div>`
@@ -565,10 +605,11 @@ function lesson(n,s){
  <div class="columns"><aside><article class="stage s${i%6}"><div class="stageTop"><div><div class="stageNum">STAGE ${num(i+1)}</div><h3>${stages[i]}</h3></div>${stageArt(i)}</div><div class="rows">${lessonRows(i,n)}</div></article>
  <div class="asideNote"><b>过关方法</b>先读原理，再完成实验和随堂测验。两项都通过后，本课会自动标为完成。<a class="link" href="#practice/lesson/${n}">同课加练 2 题 ${ic('arrow',16)}</a></div></aside>
  <div class="panel lesson"><div class="between"><span class="mini">LESSON ${serial(n)} <i>·</i> ${ic('time',16)} ${c.minutes} 分钟</span><div class="flex"><button class="link" data-note="${n}">${ic('quiz',16)}笔记</button><button data-star="${n}" class="link"></button></div></div>
- <h1>${esc(c.title)}</h1><p class="goal">${esc(c.goal)}</p>
+ <h1>${esc(c.title)}</h1><p class="goal${s===0?' ideaMeaning':''}">${esc(s===0?window.lessonIdeas[n].meaning:c.goal)}</p>
  <div class="steps">${['学原理','动手实验','随堂测验'].map((t,j)=>`<a href="${permalink(n,j+1)}" aria-current="${s===j?'step':'false'}"><span>${[false,db.lab.includes(n),db.pass.includes(n)][j]?ic('check',14):j+1}</span>${t}</a>`).join('')}</div>
  ${s===0?explain(n):s===1?'<div id="experiment"></div>':'<div id="quiz"></div>'}
  <div class="sheetLinks">${i===9?'<a href="#highspeed">模块导学</a><a href="#si">高速链路调试台</a>':[19,55,56,30].includes(n)?'<a href="#highspeed">进阶 · 高速信号设计</a>':''}<a href="#chat/lesson/${n}">${ic('chat',16)}本课讨论</a>${s===0?`${toolsById[n]?`<a href="#tools/${toolsById[n]}">${ic('bolt',16)}打开配套计算器</a>`:''}<a href="${manualFor(n)}">${ic('book',16)}阶段实训</a><a href="#glossary/${stagePath(i)}">${ic('search',16)}随堂词典</a>`:''}</div>
+ ${s===0?`<p class="ideaAim"><b>实验目标</b>${esc(c.goal)}</p>`:""}
  <div class="between lessonNav"><a href="${s?permalink(n,s):!prevId(n)?'#home':permalink(prevId(n),1)}" class="link">${ic('left',16)}${s?['','学原理','动手实验'][s]:!prevId(n)?'学习路线':'上一课'}</a>
  ${s<2?`<a id="nextLink" class="btn" href="${permalink(n,s+2)}">${s?'<span id="labBtn">进入测验</span>':'动手做实验'}${ic('arrow',18)}</a>`:`<div id="quizNext"></div>`}</div></div></div></div>`
  const asideList=$('aside .rows')
@@ -578,10 +619,14 @@ function lesson(n,s){
  if(s===0){
  const entry=document.createElement('div')
  entry.className='learningPrompt'
- entry.innerHTML='<b>这一课怎么学</b><p>'+(n===31?'点下方三张图，认清外形和接法。试一遍开关，再到「动手实验」接好回路。答对随堂题就能进下一课。':(bridge[n]||chapterOf(n)[2])+' 先试下方的对比图，再完成实验和随堂测验。')+'</p>'
-
+ entry.innerHTML='<button class="link" data-read="readDiagram">看交互图 ↓</button><button class="link" data-read="readSteps">分步讲解 ↓</button><button class="link" data-read="readCase">例题 ↓</button>'
  const prior=review[n]||prevId(n)
- if(prior)entry.innerHTML+=`<a class="link" href="#lesson/${prior}/1">先修回顾 · ${esc(courses[prior-1].title)} ${ic('right',14)}</a>`
+ if(prior){
+   const recap=document.createElement('div')
+   recap.className='ideaRecap'
+   recap.innerHTML=`<a class="link" href="#lesson/${prior}/1">先修回顾 · ${esc(courses[prior-1].title)} ${ic('right',14)}</a>${bridge[n]?`<p>${esc(bridge[n])}</p>`:''}`
+   $('.ideaCheck').after(recap)
+ }
  if(n>=21&&n<=30&&n!==28)entry.innerHTML+='<button class="link" id="showRtl">跳到 Verilog 仿真 ↓</button>'
  if(optional[n]||inlineLabs[n]){
   if(inlineLabs[n])window.embedBench($('#lessonExtra'),inlineLabs[n][0],{ic,wave})
@@ -589,6 +634,7 @@ function lesson(n,s){
   entry.innerHTML+='<button class="link" id="showOptional">互动拓展 · '+(optional[n]||inlineLabs[n][1])+' ↓</button>'
  }
  $('.principle').prepend(entry)
+ setupReading(n)
  if($('#showOptional'))$('#showOptional').onclick=()=>$('#lessonExtra').scrollIntoView({block:'start'})
  if($('#showRtl'))$('#showRtl').onclick=()=>$('#rtlHost').scrollIntoView({block:'start'})
  }
@@ -884,7 +930,7 @@ function lookup(showWords=false){
  <div class="filters" id="categories">${['全部','课程','实验','术语','元件'].map((t,i)=>`<button data-filter="${i}">${t}</button>`).join('')}</div><div id="matches"></div>`)
  const input=$('#needle'),res=$('#matches'),norm=t=>t.normalize('NFKC').toLowerCase().replace(/[\s·_−-]/g,'')
  const aliases={89:'传输线 临界线长 边沿 上升沿',90:'微带线 叠层 50欧 阻抗控制',91:'反射系数 TDR 时域反射',92:'串联终端 阻抗匹配 振铃',93:'跨分割 换层 地过孔',94:'串扰 耦合',95:'差分对 等长 Skew',96:'眼图 眼宽 抖动 UI NRZ',8:'运算放大器 反相放大器 同相放大器 电压跟随器 虚地',38:'PN结 稳压二极管 齐纳二极管 肖特基二极管',39:'NPN三极管 PNP三极管 BJT 基极电阻',49:'卡诺图 逻辑化简 格雷码',74:'MOS管 MOSFET NMOS管 金属氧化物半导体场效应晶体管 场效应管',75:'PMOS管 P沟道 MOS开关',77:'MOS管 驱动器 Qg',79:'MOS管 选型 SOA',80:'MOS管 模电 共源极放大电路',81:'RS触发器 SR触发器 锁存器',82:'D锁存器 D触发器 DFF flip flop',83:'JK触发器 RS触发器 JKFF',84:'T触发器 TFF T撇触发器',85:'触发器 置位 复位',86:'触发器转换 激励表',87:'CMOS管 反相器',88:'移位寄存器 串入并出',64:'电路分析 ',65:'基尔霍夫第一定律 基尔霍夫定律 基尔霍夫电流定律 Kirchhoff KCL',66:'基尔霍夫第二定律 基尔霍夫定律 基尔霍夫电压定律 Kirchhoff KVL',71:'戴维宁定理 戴维南定理 戴维南等效 Thevenin Thévenin',72:'诺顿定理 诺顿等效 Norton'}
- const list=[['高速信号设计','学习线路阻抗、反射、端接、串扰与眼图，先试一次时域反射测量。',89,6,'SI 信号完整性 TDR'],['高速链路调试台','修复振铃、串扰和差分偏斜，比较改动前后的波形。',96,7,'高速信号设计 PCB SI'],...routeIds.map(n=>[courses[n-1].title,courses[n-1].goal,n,1,(aliases[n]||'')+stages[part(n)]+stageAlias[part(n)]+chapterOf(n)[0]+(n>=64&&n<=73?'电路分析 电路定理':n>=74&&n<=79?'场效应管 MOS管':n>=81&&n<=86?'触发器 时序逻辑':'')+(optional[n]||'')+courses[n-1].steps.map(s=>s.body).join('')]),...routeIds.map(n=>[labs[n-1].title,labs[n-1].task,n,2,'']),...window.glossary.map(g=>[...g,3,'']),...atlas.items.map(p=>[p.name,p.use,p.id,4,p.en+p.code+p.look+p.alias]),['MOS 管开关实验','切换 NMOS 和 PMOS，观察栅源电压与灯泡。',75,5,'MOS管 场效应管 MOSFET'],['触发器逐拍实验','手动给时钟，对照 RS、D、JK、T 触发器的波形和真值表。',83,5,'D触发器 RS触发器 JK触发器 T触发器 DFF'],['等效电路对照实验','用同一负载比较原电路、戴维南与诺顿等效。',71,5,'基尔霍夫定律 KCL KVL Thevenin Norton']]
+ const list=[['高速信号设计','学习线路阻抗、反射、端接、串扰与眼图，先试一次时域反射测量。',89,6,'SI 信号完整性 TDR'],['高速链路调试台','修复振铃、串扰和差分偏斜，比较改动前后的波形。',96,7,'高速信号设计 PCB SI'],...routeIds.map(n=>[courses[n-1].title,courses[n-1].goal,n,1,(aliases[n]||'')+stages[part(n)]+stageAlias[part(n)]+chapterOf(n)[0]+(n>=64&&n<=73?'电路分析 电路定理':n>=74&&n<=79?'场效应管 MOS管':n>=81&&n<=86?'触发器 时序逻辑':'')+(optional[n]||'')+window.lessonIdeas[n].meaning+window.lessonIdeas[n].title+window.lessonIdeas[n].base+window.lessonIdeas[n].why+Object.values(window.lessonIdeas[n].methods||{}).flat().join('')+courses[n-1].steps.map(s=>s.body).join('')]),...routeIds.map(n=>[labs[n-1].title,labs[n-1].task,n,2,'']),...window.glossary.map(g=>[...g,3,'']),...atlas.items.map(p=>[p.name,p.use,p.id,4,p.en+p.code+p.look+p.alias]),['MOS 管开关实验','切换 NMOS 和 PMOS，观察栅源电压与灯泡。',75,5,'MOS管 场效应管 MOSFET'],['触发器逐拍实验','手动给时钟，对照 RS、D、JK、T 触发器的波形和真值表。',83,5,'D触发器 RS触发器 JK触发器 T触发器 DFF'],['等效电路对照实验','用同一负载比较原电路、戴维南与诺顿等效。',71,5,'基尔霍夫定律 KCL KVL Thevenin Norton']]
  let filter=showWords?3:0
  function find(){
  const q=norm(input.value)

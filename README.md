@@ -14,6 +14,14 @@
 4. 用[图鉴](https://oakley-gif.github.io/hardware-lab/#parts)认识 39 种元件、功能模块与工具，做认图自测，用[随堂词典](https://oakley-gif.github.io/hardware-lab/#glossary)查询 267 个术语。按 `/` 可搜索知识点。用[阶段手册](https://oakley-gif.github.io/hardware-lab/#manual/1)记录实训，去[练习题库](https://oakley-gif.github.io/hardware-lab/#practice)和[每日一练](https://oakley-gif.github.io/hardware-lab/#daily)巩固。
 5. [我的学习](https://oakley-gif.github.io/hardware-lab/#me)汇总进度、收藏、笔记和成就。换设备或清除网站数据前，可以从「备份与恢复」导出 JSON 文件。备份包含学习记录和个人笔记，请妥善保管。原有课程链接和进度保持兼容。
 
+## 怎样读「学原理」
+
+96 节课都先用一句话讲清主概念，再从具体问题解释原因、演算一个例子。每课的「换个条件想一想」可以反复选，答错会解释判断依据。它和原来的随堂测验分开，不计分，也不会改变通关记录。
+
+例如[基尔霍夫电流定律](https://oakley-gif.github.io/hardware-lab/#lesson/65/1)先解释为什么要把分支电流加起来，再推断断开一路后另一支路的读数。学[戴维南定理](https://oakley-gif.github.io/hardware-lab/#lesson/71/1)时，先了解等效替换对外部负载意味着什么，再看如何求出等效电压和电阻。
+
+点术语可以随时查词义。点击「看交互图」「分步讲解」或「例题」可以跳到对应段落。57 处方法说明放在使用步骤前，解释方法的用途和适用条件。
+
 ## 学习排行榜
 
 打开[排行榜](https://oakley-gif.github.io/hardware-lab/#rank)，在「综合积分」「完成课程」「实验达标」之间切换。游客能看自己的本机积分。登录后可以查看完整榜单，点「加入榜单」并获得积分后才会展示给其他登录学员。随时可以退出，学习进度保留。
@@ -121,6 +129,7 @@
 - `inbox.js` 和 `inbox.css` 提供全站私信提醒、未读统计和可选桌面通知。消息接收者可同步自己的已读进度，发件人看不到已读状态。
 - `account.js` 处理登录和个人资料，`cloudsync.js` 处理学习记录同步与冲突，`community.js` 和 `community.css` 提供聊天、课程讨论、私信与举报处理。Supabase 客户端随站点分发，详见[客户端许可](vendor/supabase-LICENSE.txt)。
 - `fundamentals.js`、`advanced.js`、`labs*.js` 和 `practice.js` 保留首版课程、实验和题目。`beginnings.js`、`loops.js`、`ports.js`、`passives.js`、`mos.js`、`flipflops.js`、`signals.js` 和 `board.js` 组织其余课程及对应互动内容。
+- `principles.js` 按固定课程编号保存概念解释、推演、方法说明与不计分自测题。
 - `si-lines.js`、`si-channel.js` 包含高速信号的 8 节课及实验。`si-bench.js` 和 `si-bench.css` 仅在打开链路调试台时加载。
 - `parts.js`、`glossary.js`、`lexicon.js` 和 `art/` 提供图鉴、词典与 SVG 插图。`calculators.js` 和 `engineering.js` 提供计算器、故障诊所和毕业设计。`drills.js`、`analysis-drills.js`、`devices.js` 和 `app.js` 提供 75 种变式计算题。`network.js` 和 `network.css` 提供三种电路的联动对照。
 - `devices.js` 与 `devices.css` 提供课程内嵌的互动实验。`extensions.js` 与 `extensions.css` 提供四个课内拓展。

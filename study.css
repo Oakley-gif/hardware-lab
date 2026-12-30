@@ -240,3 +240,51 @@ aside .stageTop{min-height:105px}
  .siMode{flex-direction:column;align-items:start}.siMode .seg{width:100%}.siMode button{flex:auto}
  .siLessons .row small{font-size:11px}.siFinish .link,.siFinish .btn{font-size:13px}
 }
+
+/* Principle pages. Explanations precede the comparison controls and equations. */
+.lesson .ideaMeaning{font-size:17px;color:#21446e;line-height:1.85;text-wrap:pretty}
+.principle .learningPrompt{display:flex;align-items:center;flex-wrap:wrap;gap:5px 18px;border:0;padding:0;margin:-9px 0 22px}
+.principle .learningPrompt .link{margin:0;min-height:30px;font-size:14px}
+.principle h2{font-size:22px;line-height:1.5;text-wrap:pretty;color:#132f56;margin:0 0 13px}
+.ideaIntro p,.principle .step p,.principle .worked p{line-height:1.93;text-wrap:pretty}
+.ideaIntro>p+p{margin-top:12px}
+.ideaIntro .words{margin:14px 0 0}
+.ideaIntro .words button{min-height:31px}
+.ideaCase{margin:22px 0 0;padding:16px 21px 17px;border-radius:4px 13px 13px 4px;border-left:3px solid #3586e6;background:#f1f6ff}
+.ideaCase .mini{margin:0 0 5px;letter-spacing:0;font-size:15px}
+.ideaCase p{color:#233f63}
+.ideaCheck{margin:20px 0 26px;padding:18px 20px;border:1px solid #d5e5ed;border-radius:14px}
+.ideaCheck .between b{color:#027467;font-size:15px}
+.ideaCheck small{font-size:13px;color:#607591}
+.ideaCheck h3{font-size:17px;line-height:1.65;margin:7px 0 12px}
+.ideaOptions{display:flex;gap:10px;flex-wrap:wrap}
+.ideaOptions button{background:white;border:1px solid #cedbee;border-radius:9px;color:#1a395f;text-align:left;display:flex;gap:9px;align-items:center;min-height:46px;padding:9px 12px;font-size:15px;line-height:1.5;flex:1 1 210px}
+.ideaOptions span{display:inline-grid;place-items:center;font:600 13px var(--font);width:23px;height:23px;flex:none;background:#ecf3ff;color:#1954bf;border-radius:50%}
+.ideaOptions button:hover{border-color:#2765dc}
+.ideaOptions .ideaRight{border-color:#109784;background:#edfbf6}
+.ideaOptions .ideaRight span{background:#027568;color:white}
+.ideaOptions .ideaRetry{border-color:#c97734;background:#fff9ef}
+.ideaOptions .ideaRetry span{background:#a95419;color:white}
+.ideaFeedback:not(:empty){font-size:15px;color:#115f59;line-height:1.85;margin-top:13px}
+.ideaFeedback.ideaRetry{color:#88470e}
+.ideaDiagram,#readSteps,#readCase{scroll-margin-top:10px}
+.ideaDiagram h2,#readSteps{padding-top:24px;margin-top:28px;border-top:1px solid var(--line)}
+#readSteps+.step{margin-top:18px}
+.ideaRecap{font-size:14px;color:#57708f;line-height:1.8;margin:16px 0}
+.ideaRecap p{margin-top:6px}
+.ideaAim{margin-top:18px;font-size:15px;color:#365577}
+.ideaAim b{color:#172e55;margin-right:10px}
+@media(max-width:680px){
+ .lesson .ideaMeaning{font-size:15px}
+ .principle h2{font-size:19px}
+ .principle .learningPrompt{margin:0 0 16px;gap:4px 14px}
+ .principle .learningPrompt .link{font-size:13px}
+ .ideaCase,.ideaCheck{padding:14px}
+ .ideaCheck h3{font-size:16px}
+ .ideaCheck small{font-size:12px}
+ .ideaIntro .words{gap:6px}
+}
+
+.step .methodNote{background:#f0f8f8;color:#174e53;padding:13px 17px;border-radius:10px;margin:12px 0 14px;font-size:15px}
+.step .methodNote b{display:block;background:none;color:#02685e;width:auto;height:auto;font:600 15px/1.7 var(--font);margin-bottom:3px}
+.step .methodNote p{line-height:1.8}
