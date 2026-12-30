@@ -1,0 +1,68 @@
+.hvb{font-size:14px;overflow-wrap:anywhere;container-type:inline-size;font-variant-numeric:tabular-nums}
+.hvb [hidden],.hvb-result:empty{display:none}
+.hvb-tabs,.hvb-grid,.hvb-stack,.hvb-fields,.hvb-read{display:grid;gap:14px}
+.hvb-tabs,.hvb-fields.hvb-scale{grid-template-columns:repeat(4,minmax(0,1fr))}
+.hvb button,.hvb select,.hvb-entry label{border-radius:10px;background:white;border:1px solid #cfdaea;font-weight:600;min-height:40px;padding:5px 8px;min-width:0}
+.hvb button:not(:disabled):hover,.hvb button[aria-pressed=true]{color:#164ec1;background:#edf4ff;border-color:#4974ee}
+.hvb button:disabled,.hvb select:disabled{opacity:.8;cursor:default}
+.hvb-task,.hvb-panel,.hvb-dso,.hvb-info{background:#fff;border:1px solid var(--line);padding:18px;border-radius:16px;min-width:0}
+.hvb-task{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin:12px 0;padding:14px 18px}
+.hvb-task>div:first-child{flex:1 1 355px}
+.hvb-ask{font-size:15px;font-weight:600}
+.hvb summary{cursor:pointer;font-weight:600;color:#2655bb}
+.hvb summary+p,.hvb-info p,.hvb-end,.hvb-meter{margin-top:6px;color:#506482}
+.hvb-entry,.hvb-entry label,.hvb-row,.hvb-display,.hvb-modes button{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;min-width:0}
+.hvb-entry label{padding:0 10px}
+.hvb-entry input{width:82px;font-size:16px;min-height:38px}
+.hvb-entry .hvb-check{background:#245eea;color:white;border-color:#245eea;padding-inline:14px}
+.hvb-result{width:100%;padding:10px;border-radius:10px;color:#006755;background:#e1f9f4}
+.hvb-result.hvb-bad{background:#fff1df;color:#954606}
+.hvb-grid{grid-template-columns:minmax(0,1.55fr) minmax(355px,1fr)}
+.hvb-stack{min-width:0}
+.hvb-dso{background:#0d213c;color:white;border:0;padding:20px}
+.hvb h3{font-size:18px;color:inherit}
+.hvb-state{color:#68f2d3;font-size:13px}
+.hvb-legend{margin:14px 0 7px;color:#b8cfea;font:14px/1.6 Consolas,monospace}
+.hvb-legend b:first-child{color:#ffda68}
+.hvb-legend b+b{color:#58efd0;margin-right:auto}
+.hvb-screen{width:100%}
+.hvb-read,.hvb-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:11px}
+.hvb-read{background:#183352;color:#bdd0e7;font-size:13px;border-radius:12px;text-align:center;padding:11px 0;gap:2px}
+.hvb-read b{display:block;font:600 clamp(14px,1.8cqw,21px)/1.5 Consolas,monospace;color:#fff}
+.hvb-read div:first-child b{color:#ffda68}
+.hvb-read div:nth-child(2) b{color:#58efd0}
+.hvb-fields label{min-width:0;font-size:13px}
+.hvb select{display:block;margin-top:5px;width:100%;font-size:14px;cursor:pointer;padding:4px}
+.hvb-fields.hvb-scale{margin-top:18px;color:#bccfe5}
+.hvb-scale select,.hvb-help button{border-color:#415d80;color:#fff;background:#1b395d}
+.hvb-help{margin-top:15px;font-size:13px;color:#b4d4ec}
+.hvb-help span{flex:1}
+.hvb .hvb-warn{color:#ffc382}
+.hvb-panel .hvb-row span,.hvb-meter{font-size:13px;color:#526680}
+.hvb-modes button{gap:5px;padding:5px 0;justify-content:center}
+.hvb-diagram svg{margin:8px auto 0;max-width:340px;width:100%;background:#f5f8fd;border-radius:10px}
+.hvb-display{padding:8px 14px;border-radius:9px;background:#102c36;color:#a3d5cd;font-size:13px}
+.hvb-display b{font:700 27px/1.35 Consolas,monospace;color:#98ffce}
+.hvb-end{margin:12px 0}
+.hvb-end button{border:none;color:#245bd3;background:transparent}
+@container(max-width:900px){
+ .hvb-grid{grid-template-columns:minmax(0,1fr)}
+ .hvb-tabs,.hvb-grid,.hvb-stack{gap:8px}
+}
+@container(max-width:540px){
+ .hvb-tabs,.hvb-fields.hvb-scale{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hvb-task,.hvb-dso,.hvb-panel,.hvb-info{padding:12px}
+ .hvb-legend,.hvb-read{font-size:12px}
+ .hvb-read b{font-size:14px}
+ .hvb-fields{gap:5px}
+ .hvb select{padding:1px;font-size:13px}
+ .hvb-entry .hvb-check{padding-inline:8px}
+ .hvb-modes button{font-size:13px}
+ .hvb-display b{font-size:22px}
+}
+@container(max-width:330px){
+ .hvb-legend span{font-size:11px}
+ .hvb-fields:not(.hvb-modes){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hvb-read b{font-size:13px}
+ .hvb-display{padding-inline:9px}
+}

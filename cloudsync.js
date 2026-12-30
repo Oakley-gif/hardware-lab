@@ -16,7 +16,7 @@ const fingerprint = async text => {
 }
 
 function hasWork(db){
-  return db && (setFields.some(k=>list(db[k]).length) || db.revised || db.nickname ||
+  return db && (setFields.some(k=>list(db[k]).length) || db.revised || db.nickname || Object.keys(db.studio||{}).length ||
     list(db.calcWrong).length || ['notes','manual','compare','drills','values'].some(k=>Object.keys(db[k]||{}).length) ||
     db.project?.passed || list(db.project?.notes).some(Boolean) || list(db.project?.answers).some(Boolean))
 }
@@ -33,6 +33,7 @@ function merge(local,other,fromGuest){
     return combined
   }
   for(const k of setFields)result[k]=[...new Set([...list(local[k]),...list(other[k])])]
+  if(local.studio||other.studio)result.studio=window.HWStudio.merge(local.studio,other.studio)
   result.done=result.lab.filter(id=>result.pass.includes(id))
   result.right=result.right.filter(id=>!result.wrong.includes(id))
   result.calcWrong=[...new Map([...list(local.calcWrong),...list(other.calcWrong)].map(v=>[JSON.stringify(v),v])).values()]
@@ -91,8 +92,8 @@ window.makeCloudSync = function({client,user,read,replace,guest,notify=()=>{},ch
   }
   function prompt(local,remote,visitor=null){
     held={local,remote,guest:visitor,reason:visitor?
-      '游客和账号都有学习记录。合并会保留双方的笔记，重复的实验参数优先使用账号设置。游客记录仍留在本机。':
-      '这个账号在本机和云端的记录不同。合并会保留双方的笔记，重复的实验参数优先使用本机设置。'}
+      '游客和账号都有学习记录。合并会保留双方的笔记，同一模块的工程草稿及实验参数优先使用账号设置。游客记录仍留在本机。':
+      '这个账号在本机和云端的记录不同。合并会保留双方的笔记，同一模块的工程草稿及实验参数优先使用本机设置。'}
     status(visitor?'请确认导入':'请选择如何同步')
     conflict(copy(held))
   }

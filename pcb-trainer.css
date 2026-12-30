@@ -1,0 +1,62 @@
+.pcbt{font-size:15px;line-height:1.6;color:var(--navy,#142541);min-width:0}
+.pcbt-heading,.pcbt-bar,.pcbt-controls,.pcbt-legend,.pcbt-net,.pcbt-label,.pcbt-step,.pcbt button{display:flex;align-items:center;gap:8px}
+.pcbt-heading,.pcbt-label{justify-content:space-between}
+.pcbt-heading{margin:0 0 15px;flex-wrap:wrap}
+.pcbt-heading b{font-size:19px}
+.pcbt small,.pcbt p,.pcbt-net span{font-size:13px;color:#596c87;display:block}
+.pcbt-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(284px,30%);gap:18px}
+.pcbt section,.pcbt details{min-width:0;background:white;border:1px solid #dfe7f1;border-radius:16px;box-shadow:0 5px 20px #23467906}
+.pcbt button{font:inherit;font-size:14px;font-weight:600;border:1px solid #d9e2ee;border-radius:9px;padding:7px 12px;min-height:39px;background:white;justify-content:center;cursor:pointer;white-space:nowrap}
+.pcbt button:disabled{opacity:.45;cursor:default}
+.pcbt button:not(:disabled):hover,.pcbt button[aria-pressed]{background:#eef4ff;color:#1d58d8;border-color:#a8c4fc}
+.pcbt .pcbt-main{align-self:start;overflow:hidden}
+.pcbt-controls,.pcbt-bar{padding:13px 16px;flex-wrap:wrap}
+.pcbt-bar button{flex:auto}
+.pcbt-controls [data-pb=undo]{margin-left:auto}
+.pcbt-canvas{background:#0f2234;padding:18px 20px 13px;color:#f5f9ff}
+.pcbt-canvas svg{width:100%;max-width:736px;height:auto;margin:auto;touch-action:manipulation;cursor:crosshair;border-radius:14px}
+.pcbt-canvas svg:focus-visible{outline-color:#ffce79}
+.pcbt-cursor,.pcbt-preview{display:none}
+.pcbt-canvas svg:is(:hover,:focus-visible) :is(.pcbt-preview,.pcbt-cursor){display:block;pointer-events:none}
+.pcbt-legend{font-size:12px;margin-top:11px;gap:14px;flex-wrap:wrap;color:#bbccdf}
+.pcbt-legend b{color:#fff;margin-left:auto}
+.pcbt-legend span:before{content:"";display:inline-block;width:15px;border-top:4px solid #ff906d;margin:0 5px 3px 0;border-radius:3px}
+.pcbt-legend span:nth-child(2):before{border-color:#6ec5ff}
+.pcbt-legend span:nth-child(3):before{border-top:2px dashed #ffc365}
+.pcbt-guide{padding:12px 18px;background:#ecf4ff;color:#254c85;font-size:14px}
+.pcbt-column{display:flex;flex-direction:column;gap:16px}
+.pcbt-column section,.pcbt details{padding:18px}
+.pcbt-label h3{font-size:17px;line-height:1.4}
+.pcbt-label b{color:var(--blue,#245eea);font-size:13px;background:#edf4ff;padding:2px 9px;border-radius:8px}
+.pcbt-step{align-items:flex-start;gap:11px;margin-top:15px}
+.pcbt-step strong{display:grid;place-items:center;flex:none;width:25px;height:25px;font-size:13px;border-radius:50%;color:#45608b;background:#edf2f8}
+.pcbt-step p{margin-top:2px}
+.pcbt-ok strong{background:#d6f7ef;color:#007759}
+.pcbt-drc{margin:14px 0 12px;background:#ecfaf6;color:#006b53;font-size:13px;padding:8px 10px;border-radius:8px}
+.pcbt-alert{background:#fff1ea;color:#af3319}
+.pcbt button.pcbt-check{width:100%;background:#245eea;border-color:#245eea;color:white;min-height:43px}
+.pcbt-net{justify-content:space-between;padding-top:11px;margin-top:11px;border-top:1px solid #e4eaf3;font-size:14px}
+.pcbt-net b{font:700 15px/1.6 Consolas,monospace}
+.pcbt-net button{font-size:13px;padding:5px 10px;min-height:36px}
+.pcbt-net span{margin-left:auto}
+.pcbt-net .pcbt-success{color:#007759}
+.pcbt details{margin:16px 0;padding-block:14px}
+.pcbt summary{cursor:pointer;font-weight:650}
+.pcbt details p{margin:8px 0}
+@media(max-width:940px){
+  .pcbt-split{grid-template-columns:minmax(0,1fr)}
+  .pcbt-column{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(277px,100%),1fr));align-items:start}
+}
+@media(max-width:680px){
+  .pcbt-canvas{padding:6px 5px 9px}
+  .pcbt-bar,.pcbt-controls{padding:9px;gap:6px}
+  .pcbt-bar{display:grid;grid-template-columns:1fr 1fr}
+  .pcbt button{padding:6px 9px;font-size:13px;gap:5px}
+  .pcbt-controls button{padding:4px 8px}
+  .pcbt-controls button svg{display:none}
+  .pcbt-legend{gap:7px;margin:8px 4px 0;font-size:11px}
+  .pcbt-legend span:before{width:10px;margin-right:3px}
+  .pcbt-guide,.pcbt-column section,.pcbt details{padding:12px}
+  .pcbt-heading b{font-size:17px}
+  .pcbt-heading small{font-size:12px}
+}

@@ -9,7 +9,7 @@ function avatar(i){
  return `<span class="hwFace" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="${bg}"/><g stroke="${ink}" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="${extras[j]}"/><rect x="8" y="14" width="24" height="16" rx="7" fill="white"/><path d="M5 20v4m30-4v4M15 20v3M25 20v3m-7 3h4"/></g></svg></span>`
 }
 const $=s=>document.querySelector(s)
-const emptyProgress=o=>!o||(!o.done?.length&&!o.lab?.length&&!o.pass?.length&&!o.stars?.length&&!o.right?.length&&!o.wrong?.length&&!o.partStars?.length&&!o.identify?.length&&!o.solved?.length&&!o.calcWrong?.length&&!['values','notes','manual','project','step','compare','drills'].some(k=>Object.keys(o[k]||{}).length))
+const emptyProgress=o=>!o||(!o.done?.length&&!o.lab?.length&&!o.pass?.length&&!o.stars?.length&&!o.right?.length&&!o.wrong?.length&&!o.partStars?.length&&!o.identify?.length&&!o.solved?.length&&!o.calcWrong?.length&&!['values','notes','manual','project','step','compare','drills','studio'].some(k=>Object.keys(o[k]||{}).length))
 const storageKey='hwlab-session-v1'
 const returnKey='hwlab-return-v1'
 // OAuth provider tokens are unnecessary after the Supabase session is created.
@@ -115,14 +115,14 @@ window.hwAccount=({pop,toast,esc,ic,change,replace,read,guest,redraw,go})=>{
  }
  function bring(){
   const g=guest();if(!g)return
-  pop('导入游客记录',`<p>本机游客已完成 ${g.done?.length||0} 课。将这份记录中的笔记、错题、实验参数和项目等合并到「${esc(name())}」的云端进度。原游客记录会保留在本机。</p><p class="hwFine">共用设备上请先确认这些记录属于你。</p><div class="actions"><button class="btn" id="hwMove">确认导入</button><button class="link" data-act="close">取消</button></div>`)
+  pop('导入游客记录',`<p>本机游客已完成 ${g.done?.length||0} 课。将这份记录中的笔记、错题、实验参数、工程实训草稿和项目等合并到「${esc(name())}」的云端进度。原游客记录会保留在本机。</p><p class="hwFine">共用设备上请先确认这些记录属于你。</p><div class="actions"><button class="btn" id="hwMove">确认导入</button><button class="link" data-act="close">取消</button></div>`)
   $('#hwMove').onclick=()=>{modal.close();sync?.uploadGuest()}
  }
  function conflict(info){
   pending=info
   if(modal.open){return}
   pending=null
-  const summary=(s,t)=>`<div><b>${t}</b> · ${s?.done?.length||0} 课 · ${Object.values(s?.notes||{}).filter(Boolean).length} 条笔记</div>`
+  const summary=(s,t)=>`<div><b>${t}</b> · ${s?.done?.length||0} 课 · ${Object.values(s?.notes||{}).filter(Boolean).length} 条笔记 · ${Object.keys(s?.studio||{}).length} 项实训记录</div>`
   pop('选择同步方式',`<p>${esc(info.reason)}</p><div class="hwDiff">${summary(info.local,'本机账号')}${summary(info.guest||info.remote,info.guest?'游客记录':'云端账号')}</div><div class="actions"><button class="btn" data-resolve="merge">合并两份</button><button class="link" data-resolve="cancel">暂不合并</button></div>${info.guest?'':'<details class="hwMore"><summary>用其中一份覆盖另一份</summary><button class="link" data-resolve="remote">用云端覆盖本机</button><button class="link" data-resolve="local">用本机覆盖云端</button></details>'}`)
   modal.querySelectorAll('[data-resolve]').forEach(el=>el.onclick=()=>{
    const action=el.dataset.resolve

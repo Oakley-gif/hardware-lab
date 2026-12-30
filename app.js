@@ -3,6 +3,7 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
 const main=$('#app'),dialog=$('#modal'),key='hw-study-v1'
 const icons={
+ studio:'M4 3h16v18H4zM4 9h6v6h4M4 17h3M16 3v5h4M20 14h-2v3h-1M8 3v2M7 21v-2m6 2v-2M10 9V7h2',
  signal:'M2 12h3l2-8 4 16 3-12 2 8 2-4h4',
  chat:'M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-5 4v-4H3V5a1 1 0 0 1 1-1ZM8 9h8m-8 4h5',
  map:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16',
@@ -76,7 +77,7 @@ const artIndex=[1,2,3,6,4,4,3,5,6],stageArt=index=>{
  if(i===9)return '<img src="art/scope.svg" alt="">'
  return [0,1,2,5,7,8].includes(i)?`<img src="art/stage${artIndex[i]}.svg" alt="">`:`<div class="stageArt">${atlas.art(({3:14,4:12,6:17})[i])}</div>`
 }
-const nav=[['home','map','学习路线'],['parts','chip','元件图鉴'],['labs','lab','实验室'],['practice','quiz','练习题库'],['chat','chat','交流社区'],['rank','trophy','排行榜'],['me','chart','我的学习']]
+const nav=[['home','map','学习路线'],['parts','chip','元件图鉴'],['labs','lab','实验室'],['studio','studio','工程实训'],['practice','quiz','练习题库'],['chat','chat','交流社区'],['rank','trophy','排行榜'],['me','chart','我的学习']]
 const defaults=()=>({done:[],lab:[],pass:[],wrong:[],right:[],stars:[],last:31,step:{},values:{},view:'grid',partStars:[],identify:[],solved:[],project:{},compare:{},notes:{},manual:{},nickname:'',revised:0,drills:{},quizWrong:[],calcWrong:[]})
 
 let saved=true,db=defaults(),ticker,storageKey=key,account,inbox,stopRoom,reflectProgress
@@ -112,6 +113,7 @@ function applySnapshot(data){
   Object.assign(db.project,{notes:[],answers:[],checked:[],score:null,passed:false},next.project)
   next.project=db.project
  }
+ if(!next.studio)delete db.studio
  Object.assign(db,next)
  return true
 }
@@ -140,7 +142,7 @@ function remove(arr,n){if(arr.includes(n))arr.splice(arr.indexOf(n),1)}
 function toast(t){clearTimeout(ticker);$('#notice').textContent=t;$('#notice').classList.add('show');ticker=setTimeout(()=>$('#notice').classList.remove('show'),2500)}
 const current=()=>!db.done.includes(db.last)?db.last:[...routeIds.slice(pos(db.last)),...routeIds.slice(0,pos(db.last))].find(n=>!db.done.includes(n))||routeIds.at(-1)
 function progress(v,max){return `<div class="bar"><b style="width:${100*v/max}%"></b></div>`}
-const shortNav={home:'路线',parts:'图鉴',labs:'实验',practice:'练习',chat:'交流',rank:'排行',me:'我的'}
+const shortNav={home:'路线',parts:'图鉴',labs:'实验',studio:'实训',practice:'练习',chat:'交流',rank:'排行',me:'我的'}
 function head(active){
  if(!inbox&&account.active())inbox=window.makeDMInbox({...account.chat(),ic,esc,pop,toast,go})
  $('#mast').innerHTML=`<div class="wrap top"><a href="#home" class="logo"><img src="art/logo.svg" width="39" height="39" alt="">硬件研习社</a><nav>${nav.map(([id,icon,name])=>`<a href="#${id}" aria-label="${name}" ${active===id?'aria-current="page"':''}>${ic(icon,20)}<span class="navFull">${name}</span><span class="navShort" aria-hidden="true">${shortNav[id]}</span></a>`).join('')}</nav><div class="tools"><button class="search" data-act="search" aria-label="搜索课程、实验和术语">${ic('search')}<span>搜索知识点</span><kbd>/</kbd></button>${inbox?.button()||''}${account.header()}</div></div>`
@@ -174,7 +176,7 @@ function lessonRows(i,at=0,showAll=false){
 }
 function home(){
  const list=db.view==='list'
- main.innerHTML=`<div class="wrap homepage">${hero()}${launchers()}
+ main.innerHTML=`<div class="wrap homepage">${hero()}${launchers()}${window.HWStudio.shortcut(db,ic)}
  ${db.last<=30&&db.done.length<total&&!db.done.includes(31)?`<div class="newStart">${ic('school',20)}<span>新增零基础路线，原有学习进度已保留。</span><a class="link" href="#lesson/31/1">从认识元件开始 ${ic('arrow',16)}</a></div>`:''}
  <div class="sectionHead"><h2>学习路线</h2><span class="count">${stages.length} 个阶段 <i>·</i> ${total} 节课</span>
  <div class="total"><span>总进度 <b>${Math.round(db.done.length/total*100)}%</b></span>${progress(db.done.length,total)}</div>
@@ -627,6 +629,8 @@ function lesson(n,s){
    recap.innerHTML=`<a class="link" href="#lesson/${prior}/1">先修回顾 · ${esc(courses[prior-1].title)} ${ic('right',14)}</a>${bridge[n]?`<p>${esc(bridge[n])}</p>`:''}`
    $('.ideaCheck').after(recap)
  }
+ const studioKey=['circuit','sheets','bench','interview','bench','pcb','build','interview','interview','bench'][part(n)]
+ entry.innerHTML+='<a class="link" href="#studio/tutor/'+n+'">问导师</a><a class="link" href="#studio/'+studioKey+'">'+window.HWStudio.tiles.find(t=>t[0]===studioKey)[1]+' →</a>'
  if(n>=21&&n<=30&&n!==28)entry.innerHTML+='<button class="link" id="showRtl">跳到 Verilog 仿真 ↓</button>'
  if(optional[n]||inlineLabs[n]){
   if(inlineLabs[n])window.embedBench($('#lessonExtra'),inlineLabs[n][0],{ic,wave})
@@ -819,7 +823,7 @@ function signalGuide(root,{db}){
 function laboratory(stage=0){
  const filters=['全部',...stages]
  main.innerHTML=`<div class="wrap sub">${titleBar('互动实验室','先预测结果，再调一个参数。实验达标后会同步到对应课程。',`<span class="pill">${ic('lab')}已达标 ${db.lab.length} / ${total}</span>`)}
- ${launchers()}<div class="filters">${filters.map((f,i)=>`<a class="${i===stage?'active':''}" href="#labs/${i?stagePath(i-1):0}">${f}</a>`).join('')}</div>
+ ${launchers()}${window.HWStudio.shortcut(db,ic)}<div class="filters">${filters.map((f,i)=>`<a class="${i===stage?'active':''}" href="#labs/${i?stagePath(i-1):0}">${f}</a>`).join('')}</div>
  ${stage===10?'<div class="sheetLinks"><a href="#highspeed">模块导学</a><a href="#si">高速链路调试台 · 3 个排故任务</a></div>':''}<div class="stages labgrid">${routeIds.map(n=>{
  const l=labs[n-1]
  if(!l||stage&&part(n)!==stage-1)return ''
@@ -876,6 +880,7 @@ function dashboard(){
  const n=current(),complete=db.done.length===total
  main.innerHTML=`<div class="wrap sub">${titleBar('我的学习',saved?'查看课程、实验、错题与实训记录。':'此浏览器无法保存进度，离开前请导出备份。',`<button data-act="backup" class="btn secondary">${ic('save')}备份与恢复</button>`)}
  ${account.panel()}
+ ${window.HWStudio.shortcut(db,ic)}
  <div class="panel stats">${[['完成课程',db.done.length,total],['实验达标',db.lab.length,total],['练习答对',db.right.length,bank.length],['待复习',db.wrong.length,bank.length]].map(([t,v,m],i)=>`<a href="${['#home','#labs','#practice','#practice/wrong'][i]}"><div class="between">${t} ${ic('right',17)}</div><h2>${v}<small> / ${m}</small></h2>${progress(v,m)}</a>`).join('')}</div>
  <div class="panel resume between"><div><div class="mini">${ic(complete?'trophy':'flag')}${complete?'全部课程已完成':'接下来学'}</div><h3>${complete?'再看一次眼图与采样裕量':serial(n)+' · '+courses[n-1].title}</h3><p>${courses[n-1].goal}</p></div><a class="btn" href="#lesson/${n}">${complete?'回顾项目':'继续学习'} ${ic('arrow',16)}</a></div>
  <div class="duo"><div class="panel"><h3>阶段进度</h3>${stages.map((s,i)=>{
@@ -927,17 +932,18 @@ function diagnose(){
 
 function lookup(showWords=false){
  pop('知识搜索',`<div class="find">${ic('search',21)}<input id="needle" placeholder="搜索课程、元件、实验或术语" autocomplete="off" aria-label="关键词"></div>
- <div class="filters" id="categories">${['全部','课程','实验','术语','元件'].map((t,i)=>`<button data-filter="${i}">${t}</button>`).join('')}</div><div id="matches"></div>`)
+ <div class="filters" id="categories">${['全部','课程','实验','术语','元件','实训'].map((t,i)=>`<button data-filter="${i===5?8:i}">${t}</button>`).join('')}</div><div id="matches"></div>`)
  const input=$('#needle'),res=$('#matches'),norm=t=>t.normalize('NFKC').toLowerCase().replace(/[\s·_−-]/g,'')
  const aliases={89:'传输线 临界线长 边沿 上升沿',90:'微带线 叠层 50欧 阻抗控制',91:'反射系数 TDR 时域反射',92:'串联终端 阻抗匹配 振铃',93:'跨分割 换层 地过孔',94:'串扰 耦合',95:'差分对 等长 Skew',96:'眼图 眼宽 抖动 UI NRZ',8:'运算放大器 反相放大器 同相放大器 电压跟随器 虚地',38:'PN结 稳压二极管 齐纳二极管 肖特基二极管',39:'NPN三极管 PNP三极管 BJT 基极电阻',49:'卡诺图 逻辑化简 格雷码',74:'MOS管 MOSFET NMOS管 金属氧化物半导体场效应晶体管 场效应管',75:'PMOS管 P沟道 MOS开关',77:'MOS管 驱动器 Qg',79:'MOS管 选型 SOA',80:'MOS管 模电 共源极放大电路',81:'RS触发器 SR触发器 锁存器',82:'D锁存器 D触发器 DFF flip flop',83:'JK触发器 RS触发器 JKFF',84:'T触发器 TFF T撇触发器',85:'触发器 置位 复位',86:'触发器转换 激励表',87:'CMOS管 反相器',88:'移位寄存器 串入并出',64:'电路分析 ',65:'基尔霍夫第一定律 基尔霍夫定律 基尔霍夫电流定律 Kirchhoff KCL',66:'基尔霍夫第二定律 基尔霍夫定律 基尔霍夫电压定律 Kirchhoff KVL',71:'戴维宁定理 戴维南定理 戴维南等效 Thevenin Thévenin',72:'诺顿定理 诺顿等效 Norton'}
  const list=[['高速信号设计','学习线路阻抗、反射、端接、串扰与眼图，先试一次时域反射测量。',89,6,'SI 信号完整性 TDR'],['高速链路调试台','修复振铃、串扰和差分偏斜，比较改动前后的波形。',96,7,'高速信号设计 PCB SI'],...routeIds.map(n=>[courses[n-1].title,courses[n-1].goal,n,1,(aliases[n]||'')+stages[part(n)]+stageAlias[part(n)]+chapterOf(n)[0]+(n>=64&&n<=73?'电路分析 电路定理':n>=74&&n<=79?'场效应管 MOS管':n>=81&&n<=86?'触发器 时序逻辑':'')+(optional[n]||'')+window.lessonIdeas[n].meaning+window.lessonIdeas[n].title+window.lessonIdeas[n].base+window.lessonIdeas[n].why+Object.values(window.lessonIdeas[n].methods||{}).flat().join('')+courses[n-1].steps.map(s=>s.body).join('')]),...routeIds.map(n=>[labs[n-1].title,labs[n-1].task,n,2,'']),...window.glossary.map(g=>[...g,3,'']),...atlas.items.map(p=>[p.name,p.use,p.id,4,p.en+p.code+p.look+p.alias]),['MOS 管开关实验','切换 NMOS 和 PMOS，观察栅源电压与灯泡。',75,5,'MOS管 场效应管 MOSFET'],['触发器逐拍实验','手动给时钟，对照 RS、D、JK、T 触发器的波形和真值表。',83,5,'D触发器 RS触发器 JK触发器 T触发器 DFF'],['等效电路对照实验','用同一负载比较原电路、戴维南与诺顿等效。',71,5,'基尔霍夫定律 KCL KVL Thevenin Norton']]
+ list.push(...window.HWStudio.tiles.map(([k,t,d,,,,,keywords])=>[t,d,k,8,keywords+' 工程实训']))
  let filter=showWords?3:0
  function find(){
  const q=norm(input.value)
  $$('#categories button').forEach(b=>b.classList.toggle('active',filter===+b.dataset.filter))
  const rank=([t,v,n,,body])=>norm(t).includes(q)?3:norm(v).includes(q)?2:norm(body).includes(q)?1:0
  const hit=list.filter(x=>(!filter||x[3]===filter||filter===2&&[5,7].includes(x[3])||filter===1&&x[3]===6)&&rank(x)).sort((a,b)=>rank(b)-rank(a))
- res.innerHTML=hit.map(([t,v,n,type])=>`<a href="${type===6?'#highspeed':type===7?'#si':type===5?jumpToLab(n):type===4?'#parts/'+n:permalink(n,type===2?2:1)}"><span class="mini">${['','课程','实验','术语','元件','课内拓展','学习模块','综合实验'][type]} · ${type>=6?'高速信号':type===4?num(n):serial(n)}</span><b>${esc(t)}</b><p>${esc(v)}</p></a>`).join('')||'<p>没有匹配结果，试试「时钟」「电阻」或「PWM」。</p>'
+ res.innerHTML=hit.map(([t,v,n,type])=>`<a href="${type===8?'#studio/'+n:type===6?'#highspeed':type===7?'#si':type===5?jumpToLab(n):type===4?'#parts/'+n:permalink(n,type===2?2:1)}"><span class="mini">${['','课程','实验','术语','元件','课内拓展','学习模块','综合实验','工程实训'][type]} · ${type===8?'应用':type>=6?'高速信号':type===4?num(n):serial(n)}</span><b>${esc(t)}</b><p>${esc(v)}</p></a>`).join('')||'<p>没有匹配结果，试试「时钟」「电阻」或「PWM」。</p>'
  }
  $$('#categories button').forEach(b=>b.onclick=()=>{filter=+b.dataset.filter;find()})
  input.oninput=find;input.focus();find()
@@ -982,11 +988,12 @@ function validateProgress(data){
  if(valid(data.drills?.[j],0,1e6))next.drills[j]=data.drills[j]
  }
  for(let j=1;j<=total;j++)if(typeof data.notes?.[j]==='string')next.notes[j]=data.notes[j].slice(0,3000)
+ if(data.studio)next.studio=window.HWStudio.validate(data.studio)
  return next
 }
 function backup(){
  const destination=storageKey
- pop('备份与恢复',`<p>将课程、笔记、实训、元件收藏、错题和项目记录保存为 JSON。换设备时，可以在新浏览器中导入。代码编辑器里的临时修改请另行复制。</p><div class="actions"><button class="btn" id="export">${ic('save')}导出进度</button><button class="btn secondary" id="import">导入备份</button><input type="file" hidden id="file" accept=".json"></div><div id="importInfo" role="status"></div>`)
+ pop('备份与恢复',`<p>将课程、笔记、实训、元件收藏、错题、工程实训草稿和项目记录保存为 JSON。换设备时，可以在新浏览器中导入。代码编辑器里的临时修改请另行复制。</p><div class="actions"><button class="btn" id="export">${ic('save')}导出进度</button><button class="btn secondary" id="import">导入备份</button><input type="file" hidden id="file" accept=".json"></div><div id="importInfo" role="status"></div>`)
  $('#export').onclick=()=>{
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify({format:key,data:db})],{type:'application/json'}))
  a.href=url;a.download='hardware-lab-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)
@@ -1055,7 +1062,14 @@ function route(){
  inbox?.paintHeader()
  const ctx={db,save,ic,esc,toast,pop,lessonLink:id=>permalink(id,1)}
  const stage=stageOrder(a)
- if(p==='rank'){
+ if(p==='studio'){
+  stopRoom=window.HWStudio.mount(main,a,b,{...ctx,stages,idsByStage,bank,courses,routeIds,serial})
+  const view=db.studio?.[a]
+  reflectProgress=()=>{
+   if(!a||a==='radar'||(a!=='tutor'&&view!==db.studio?.[a]))route()
+  }
+ }
+ else if(p==='rank'){
   const id=current()
   stopRoom=window.learningRanks.mount(main,{...ctx,...account.chat(),status:account.status,total,
    next:{id,title:courses[id-1].title,number:serial(id)}})
