@@ -1,0 +1,50 @@
+.visualWalk{margin:20px 0 22px;border:1px solid #d5e3f5;border-radius:15px;background:white;padding:16px 19px;min-width:0;overflow:hidden}
+.visualWalk .mini{font-size:14px;color:#285ec9;letter-spacing:normal}
+.visualWalk .vwBar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.vwBar .link{font-size:14px;min-height:28px}
+.visualWalk figcaption{color:var(--navy);font-size:18px;line-height:1.55;font-weight:650;margin:5px 0 14px}
+.vwSteps{display:flex;gap:7px;margin-bottom:14px}
+.vwSteps button{display:flex;align-items:center;justify-content:center;flex:1;gap:6px;border:1px solid #e4ebf5;border-radius:9px;min-height:40px;padding:5px 4px;background:#f5f8fd;color:#3f5474;font-size:14px;font-weight:600;line-height:1.5}
+.vwSteps button span{border-radius:50%;font:600 12px/19px var(--font);background:#e2eaf8;width:19px;height:19px;color:#425d84;flex-shrink:0}
+.vwSteps button[aria-pressed=true]{background:#205ade;border-color:#205ade;color:white}
+.vwSteps button[aria-pressed=true] span{background:#fff;color:#1e59de}
+.vwSteps button:hover{border-color:#5280ea}
+.vwCanvas{display:grid;place-items:center;border-radius:12px;cursor:zoom-in;background-color:#f7faff;background-image:linear-gradient(#dce7f670 1px,transparent 1px),linear-gradient(90deg,#dce7f670 1px,transparent 1px);background-size:20px 20px;padding:9px;overflow:hidden}
+.vwCanvas svg{display:block;width:100%;max-width:620px;height:auto;font-family:var(--font)}
+.vwDetail{font-size:15px;color:#314e72;line-height:1.85;margin-top:12px}
+.vwDetail b{font:600 15px/1.7 var(--font);background:none;display:inline;width:auto;height:auto;color:#175ac5;margin-right:9px;padding:0}
+.vwSource .vwCanvas{background:#fff;padding:0}
+.vwPhoto{position:relative;width:100%;margin:auto}
+.vwPhoto img{display:block;width:100%;height:auto}
+.vwPhoto i{border-radius:50%;position:absolute;width:clamp(26px,10%,56px);aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid #ea700b;background:#ffb5271c;box-shadow:0 0 0 3px #ffb01444,0 0 0 1px white inset;pointer-events:none}
+.vwCredit{color:#637591;font-size:12px;margin-top:9px}
+.vwScroll{overflow:auto;background:#f9fbff;padding:10px}
+.vwBig svg{display:block;width:100%;min-width:640px}
+.vwBig .vwPhoto{width:100%;min-width:620px;max-width:100%!important}
+.vwBig .vwPhoto i{width:9%}
+.vwSource .mini,.vwSource .vwDetail b{color:#007665}
+.vwSource .vwSteps button[aria-pressed=true]{background:#007968;border-color:#007968}
+.vwSource .vwSteps button[aria-pressed=true] span{color:#007968}
+.visualWalk,#predict{scroll-margin-top:15px}
+.ideaIntro #predict .preview p{line-height:1.65}
+.ideaIntro #predict .sketch svg{max-width:100%}
+@media(max-width:680px){
+ .visualWalk{padding:12px;margin:16px 0;border-radius:12px}
+ .visualWalk figcaption{font-size:17px;margin:2px 0 11px}
+ .vwCanvas{padding:1px;margin-inline:-7px}
+ .vwSteps{gap:4px;margin:0 0 12px}
+ .vwSteps button{font-size:13px;padding:4px 2px;min-height:40px;gap:0}
+ .vwSteps button span{display:none}
+ .vwDetail,.vwDetail b{font-size:14px}
+ .vwCredit{font-size:11px}
+ .vwSource .vwCanvas{margin-inline:0}
+ .vwBar .link{min-height:34px}
+}
+
+#predict .sketch .zoomGraph svg,#diagram .zoomGraph svg{width:14px;height:14px;flex:none}
+#predict .sketch .zoomGraph,#diagram .zoomGraph{white-space:nowrap;line-height:1.5;min-height:23px}
+#predict .sketch{padding-bottom:34px}
+@media(max-width:680px){
+ #predict .sketch>div{flex-wrap:wrap}
+ .vwSteps button{transition:none}
+}

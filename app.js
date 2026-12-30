@@ -533,6 +533,7 @@ function daily(stage,redo=false,section=0){
  ask()
 }
 
+const diagrams=window.readFigures
 function predict(n){
  const l=labs[n-1],root=$('#predict'),[a,b,u,v,q,answer]=contrasts[n-1]
  root.innerHTML=`<div class="preview"><div class="between"><span class="mini">${ic('bulb')}看图验证</span><div class="seg"><button aria-pressed="true">${a}</button><button aria-pressed="false">${b}</button></div></div><p>${q}</p><div class="sketch"></div><div class="explain" aria-live="polite"></div></div>`
@@ -542,7 +543,7 @@ function predict(n){
  buttons.forEach((btn,j)=>btn.setAttribute('aria-pressed',String(i===j)))
  const zoom=root.querySelector('.sketch .zoomGraph');root.querySelector('.sketch').innerHTML=result.figure+`<div>${result.metrics.map(([k,val])=>`<span>${esc(k)}<b>${esc(val)}</b></span>`).join('')}</div>`
  if(zoom)root.querySelector('.sketch').appendChild(zoom)
- root.querySelector('.explain').textContent=reveal?answer:'切换到「'+b+'」，对比图和读数。'
+ root.querySelector('.explain').textContent=reveal?answer:'先看「'+a+'」时的'+result.metrics[0][0]+'，再切换到「'+b+'」，比较两次读数。'
  }
  buttons.forEach((btn,i)=>btn.onclick=()=>choose(i,true));choose(0,false)
 }
@@ -553,6 +554,7 @@ function principleIntro(n){
  return `<section class="ideaIntro">
  <h2>${esc(t.title)}</h2>
  <p>${esc(t.base)}</p>
+ <div id="readDiagram" tabindex="-1">${diagrams.primary(n,ic,esc)||'<div id="predict"></div>'}</div>
  <p>${esc(t.why)}</p>
  <div class="words">点开看词义 ${window.glossary.filter(g=>g[2]===n).map(([name])=>`<button>${esc(name.split(' · ')[0])} ${ic('right',14)}</button>`).join('')}</div>
  <div class="ideaCase"><div class="mini">${ic('bulb',18)}用一个例子看</div><p>${esc(t.example)}</p></div>
@@ -591,9 +593,9 @@ function methodNote(n,number){
 function explain(n){
  const c=courses[n-1]
  return `<div class="principle">${principleIntro(n)}
- <section class="ideaDiagram" id="readDiagram" tabindex="-1"><h2>看图验证原理</h2>
- ${partsIn(n)}<p class="intro">${esc(c.intro)}</p><div id="predict"></div></section>
- <h2 id="readSteps" tabindex="-1">分步讲解</h2>${c.steps.map(({title,body,formula,code},i)=>`<section class="step"><h3><b>${i+1}</b>${esc(title)}</h3>${methodNote(n,i+1)}<p>${esc(body)}</p>${formula?`<div class="formula">${esc(formula)}</div>`:''}${codeBlock(code)}</section>`).join('')}
+ <section class="ideaDiagram"><h2>${diagrams.has(n)?'看图验证原理':'结合实例看原理'}</h2>
+ ${partsIn(n)}${diagrams.has(n)?`<p class="intro">${esc(c.intro)}</p><div id="predict"></div>`:`<p class="intro">${esc(c.intro.replace('下面两幅图','前面的两幅图'))} <button type="button" class="link" data-read="readDiagram">回看交互图 ↑</button></p>`}</section>
+ <h2 id="readSteps" tabindex="-1">分步讲解</h2>${c.steps.map(({title,body,formula,code},i)=>`<section class="step"><h3><b>${i+1}</b>${esc(title)}</h3>${methodNote(n,i+1)}<p>${esc(body)}</p>${formula?`<div class="formula">${esc(formula)}</div>`:''}${codeBlock(code)}${diagrams.source(n,i+1,ic,esc)}</section>`).join('')}
  <div class="worked" id="readCase" tabindex="-1"><div class="mini">${ic('quiz')}例题推演</div><h3>${esc(c.example.title)}</h3><p>${esc(c.example.body)}</p>${codeBlock(c.example.code)}</div>
  <div class="callout warning">${ic('bulb',23)}<div><b>常见误区</b><p>${esc(c.pitfall)}</p></div></div>
  <details class="deep"><summary>${ic('chip')}深入一步 ${ic('down',16)}</summary><p>${esc(c.deep)}</p></details>
@@ -637,7 +639,12 @@ function lesson(n,s){
   else window.lessonExtra($('#lessonExtra'),n)
   entry.innerHTML+='<button class="link" id="showOptional">互动拓展 · '+(optional[n]||inlineLabs[n][1])+' ↓</button>'
  }
+ if(diagrams.count(n)){
+  const first=$('.vwSource');first.id='readReference';first.tabIndex=-1
+  entry.querySelector('[data-read=readDiagram]').insertAdjacentHTML('afterend','<button class="link" data-read="readReference">原图导读 ↓</button>')
+ }
  $('.principle').prepend(entry)
+ diagrams.mount(n,{ic,esc,pop,dialog})
  setupReading(n)
  if($('#showOptional'))$('#showOptional').onclick=()=>$('#lessonExtra').scrollIntoView({block:'start'})
  if($('#showRtl'))$('#showRtl').onclick=()=>$('#rtlHost').scrollIntoView({block:'start'})

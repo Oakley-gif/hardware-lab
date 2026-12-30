@@ -42,6 +42,14 @@
 
 点术语可以随时查词义。点击「看交互图」「分步讲解」或「例题」可以跳到对应段落。57 处方法说明放在使用步骤前，解释方法的用途和适用条件。
 
+### 配合图片读原理
+
+每课开头都能看图，点击「放大」查看细节。22 组分步图解和 15 张资料图分布在 44 节课中，覆盖全部 10 个阶段。其余课程直接在概念下方对照实验图。图解不计分，切换步骤也不会改动实验参数。
+
+- 在[电流定律](https://oakley-gif.github.io/hardware-lab/#lesson/65/1)里按顺序点「先找流入」「再找流出」「断开下支路」，对比三处电流。
+- 在[增强型 NMOS](https://oakley-gif.github.io/hardware-lab/#lesson/74/1)里对比栅压变化前后的电子分布，再到[共源放大](https://oakley-gif.github.io/hardware-lab/#lesson/80/1)读输出特性曲线。
+- 在[单片机启动](https://oakley-gif.github.io/hardware-lab/#lesson/16/1)里点「原图导读」，按橙色标记找出时钟、复位和启动配置。资料图来自《硬件工程师核心知识总结（知识点融合版）》，用于学习识图，器件参数和实际接线应按对应型号的手册确认。
+
 ## 学习排行榜
 
 打开[排行榜](https://oakley-gif.github.io/hardware-lab/#rank)，在「综合积分」「完成课程」「实验达标」之间切换。游客能看自己的本机积分。登录后可以查看完整榜单，点「加入榜单」并获得积分后才会展示给其他登录学员。随时可以退出，学习进度保留。
@@ -149,6 +157,7 @@
 - `inbox.js` 和 `inbox.css` 提供全站私信提醒、未读统计和可选桌面通知。消息接收者可同步自己的已读进度，发件人看不到已读状态。
 - `account.js` 处理登录和个人资料，`cloudsync.js` 处理学习记录同步与冲突，`community.js` 和 `community.css` 提供聊天、课程讨论、私信与举报处理。Supabase 客户端随站点分发，详见[客户端许可](vendor/supabase-LICENSE.txt)。
 - `fundamentals.js`、`advanced.js`、`labs*.js` 和 `practice.js` 保留首版课程、实验和题目。`beginnings.js`、`loops.js`、`ports.js`、`passives.js`、`mos.js`、`flipflops.js`、`signals.js` 和 `board.js` 组织其余课程及对应互动内容。
+- `figures.js` 与 `figures.css` 负责分步图解、读图标注及放大。配图保存在 `art/lessons/`，按需加载。
 - `principles.js` 按固定课程编号保存概念解释、推演、方法说明与不计分自测题。
 - `si-lines.js`、`si-channel.js` 包含高速信号的 8 节课及实验。`si-bench.js` 和 `si-bench.css` 仅在打开链路调试台时加载。
 - `parts.js`、`glossary.js`、`lexicon.js` 和 `art/` 提供图鉴、词典与 SVG 插图。`calculators.js` 和 `engineering.js` 提供计算器、故障诊所和毕业设计。`drills.js`、`analysis-drills.js`、`devices.js` 和 `app.js` 提供 75 种变式计算题。`network.js` 和 `network.css` 提供三种电路的联动对照。
