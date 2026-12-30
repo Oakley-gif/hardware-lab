@@ -1,8 +1,8 @@
 # 硬件研习社
 
-[打开学习路线](https://oakley-gif.github.io/hardware-lab/) · [从第一课开始](https://oakley-gif.github.io/hardware-lab/#lesson/31/1) · [元件图鉴](https://oakley-gif.github.io/hardware-lab/#parts) · [温度记录板](https://oakley-gif.github.io/hardware-lab/#project) · [FPGA 入门](https://oakley-gif.github.io/hardware-lab/#lesson/21/1)
+[打开学习路线](https://oakley-gif.github.io/hardware-lab/) · [从第一课开始](https://oakley-gif.github.io/hardware-lab/#lesson/31/1) · [元件图鉴](https://oakley-gif.github.io/hardware-lab/#parts) · [温度记录板](https://oakley-gif.github.io/hardware-lab/#project) · [FPGA 入门](https://oakley-gif.github.io/hardware-lab/#lesson/21/1) · [高速信号设计](https://oakley-gif.github.io/hardware-lab/#highspeed)
 
-从电池、开关和小灯泡开始，先让电路接通，再理解电压、电流和元件的作用。9 个阶段共 88 节课，配有 88 个课内实验、88 道随堂测验和 176 道分层练习。入门无需购买开发板。
+从电池、开关和小灯泡开始，先让电路接通，再理解电压、电流和元件的作用。10 个阶段共 96 节课，配有 96 个课内实验、96 道随堂测验和 192 道分层练习。入门无需购买开发板。
 
 **游客可以直接学习全部课程。** 登录后可同步学习记录，进入[交流大厅](https://oakley-gif.github.io/hardware-lab/#chat)或[第一课讨论区](https://oakley-gif.github.io/hardware-lab/#chat/lesson/31)。本站目前免费开放，没有付费会员、订阅或收款入口。
 
@@ -11,7 +11,7 @@
 1. 在[第 1 课](https://oakley-gif.github.io/hardware-lab/#lesson/31/1)点开三张元件图，认识各自的外形、符号和接法。切换开关，看看电流能否沿导线回到电池。
 2. 进入[手电筒实验](https://oakley-gif.github.io/hardware-lab/#lesson/31/2)，接好回线、闭合开关，再故意断开一处。尝试解释灯为什么灭了。
 3. 实验达标并答对随堂题，本课就会标记为完成。答错可以查看解释，回到原理或实验再试。每课另有基础、进阶各一道选做题。已有基础可用首页的 11 道起点测试题定位阶段。
-4. 用[图鉴](https://oakley-gif.github.io/hardware-lab/#parts)认识 39 种元件、功能模块与工具，做认图自测，用[随堂词典](https://oakley-gif.github.io/hardware-lab/#glossary)查询 243 个术语。按 `/` 可搜索知识点。用[阶段手册](https://oakley-gif.github.io/hardware-lab/#manual/1)记录实训，去[练习题库](https://oakley-gif.github.io/hardware-lab/#practice)和[每日一练](https://oakley-gif.github.io/hardware-lab/#daily)巩固。
+4. 用[图鉴](https://oakley-gif.github.io/hardware-lab/#parts)认识 39 种元件、功能模块与工具，做认图自测，用[随堂词典](https://oakley-gif.github.io/hardware-lab/#glossary)查询 267 个术语。按 `/` 可搜索知识点。用[阶段手册](https://oakley-gif.github.io/hardware-lab/#manual/1)记录实训，去[练习题库](https://oakley-gif.github.io/hardware-lab/#practice)和[每日一练](https://oakley-gif.github.io/hardware-lab/#daily)巩固。
 5. [我的学习](https://oakley-gif.github.io/hardware-lab/#me)汇总进度、收藏、笔记和成就。换设备或清除网站数据前，可以从「备份与恢复」导出 JSON 文件。备份包含学习记录和个人笔记，请妥善保管。原有课程链接和进度保持兼容。
 
 ## 学习排行榜
@@ -19,7 +19,7 @@
 打开[排行榜](https://oakley-gif.github.io/hardware-lab/#rank)，在「综合积分」「完成课程」「实验达标」之间切换。游客能看自己的本机积分。登录后可以查看完整榜单，点「加入榜单」并获得积分后才会展示给其他登录学员。随时可以退出，学习进度保留。
 
 - 榜单按已同步的累计成绩排序，每页 20 人。两人并列第一时，下一名是第三。个人名次始终显示在页首。
-- 一次实验达标得 50 XP，通过该课随堂测验后再得 100 XP。每次排故成功得 50 XP，毕业设计通过得 500 XP。同一个项目不重复计分，当前总上限是 14,000 XP。
+- 一次实验达标得 50 XP，通过该课随堂测验后再得 100 XP。故障诊所每个案例排故成功得 50 XP，毕业设计通过得 500 XP。同一个项目不重复计分，当前总上限是 15,200 XP。
 - 榜单只分享参与者的站内昵称、头像、名次、积分和完成情况统计。笔记、答案、私信、邮箱和内部账号 ID 均不会出现在榜单中。
 - 数据库按同步记录中的项目编号去重计分。学员可导入进度备份，成绩仅供自学交流，不能用于认证或有奖竞赛。
 
@@ -67,8 +67,18 @@
 | [单板工程实战](https://oakley-gif.github.io/hardware-lab/#lesson/57/1) | 73–78 | 读传感器手册，检查首板，定位瞬态跌落，完成温度记录板验收 |
 | [FPGA 入门](https://oakley-gif.github.io/hardware-lab/#lesson/21/1) | 79–83 | 配置查找表，编写选择器和计数器，控制 PWM 呼吸灯 |
 | [FPGA 进阶实战](https://oakley-gif.github.io/hardware-lab/#lesson/26/1) | 84–88 | 编写自检平台与状态机，分析时序与跨时钟域传输，验证 UART 发送器 |
+| [高速信号设计](https://oakley-gif.github.io/hardware-lab/#highspeed) | 89–96 | 估算传播延时与阻抗，调整端接和走线，检查眼图与采样裕量 |
 
 [实验室](https://oakley-gif.github.io/hardware-lab/#labs)可按阶段选实验。[故障诊所](https://oakley-gif.github.io/hardware-lab/#clinic)提供 6 个测量、修复和复测案例。[工程计算器](https://oakley-gif.github.io/hardware-lab/#tools)包含 7 款工具，可保留计算结果进行比较。[单板毕业设计](https://oakley-gif.github.io/hardware-lab/#project)设有 12 个检查点，支持保存草稿和导出报告。
+
+## 高速信号设计怎么学
+
+- 先在[模块导学](https://oakley-gif.github.io/hardware-lab/#highspeed)试试时域反射测量。保持末端开路，把走线从 100 mm 缩短到 50 mm，看看回波时刻怎么变。再接入 50 Ω 负载，观察回波是否还在。
+- [第 89–92 课](https://oakley-gif.github.io/hardware-lab/#lesson/89/1)从上升时间和传播延时入手，估算微带线阻抗，分析负载反射并选择源端串联电阻。[第 93–96 课](https://oakley-gif.github.io/hardware-lab/#lesson/93/1)沿走线追踪回流路径，检查串扰和差分偏斜，最后用眼图选择采样点。
+- 在[高速链路调试台](https://oakley-gif.github.io/hardware-lab/#si)处理振铃、串扰和差分偏斜。每次先看原始波形，再改一个参数，复测后把改动依据写进[实训手册](https://oakley-gif.github.io/hardware-lab/#manual/si)。课内进度和手册沿用全站保存规则。调试台只记录本次练习，离开后重置，三项任务不额外计分。
+- 可选[8 个实验](https://oakley-gif.github.io/hardware-lab/#labs/si)、[16 道练习](https://oakley-gif.github.io/hardware-lab/#practice/set/si/0)、[5 道变式计算](https://oakley-gif.github.io/hardware-lab/#daily/si)和[术语速查](https://oakley-gif.github.io/hardware-lab/#glossary/si)。
+
+波形由教学模型生成。实板设计还要核对厂家叠层和器件模型，通过仿真与实测确认阻抗、损耗和时序裕量。
 
 ## 怎样把前后课连起来练
 
@@ -95,6 +105,8 @@
 
 静态课程由 GitHub Pages 托管，账号、学习记录与消息使用 Supabase。只体验课程和实验时可使用游客模式。要部署自己的站点，请使用自己的后端项目。
 
+从 88 课版本升级时，已启用课程讨论和排行榜的项目可执行[课程扩容脚本](backend/upgrade-96.sql)，让新课程支持讨论和积分统计。全新部署直接使用下方脚本即可。
+
 1. 在 Supabase 选择免费方案。先检查[数据库初始化脚本](backend/setup.sql)中的 `hw_private.has_mod_role`，把原站作者的 GitHub 身份判断换成自己的，或移除该判断并只使用管理员名单。再在新项目的 SQL Editor 执行脚本。脚本创建数据表、行级访问策略、消息限流规则和实时消息发布配置。依次执行[排行榜增量脚本](backend/leaderboard.sql)和[私信提醒增量脚本](backend/dm-notifications.sql)。已有基础表的项目只需执行缺少的增量脚本。将 `hw_private`、`hw_rank` 和 `hw_dm` 保留在公开 API 架构列表之外。新增课程、排故或调整计分规则时，请同步更新排行榜脚本与网页中的计分逻辑。
 2. 按 [Supabase 的 GitHub 登录指南](https://supabase.com/docs/guides/auth/social-sign-in/auth-github)配置授权，在 GitHub 应用中填写 Supabase 提供的回调地址，并在 Supabase 中允许登录后返回站点的完整地址，包括 GitHub Pages 的仓库子目录。授权应用的密钥只保存在服务端。
 3. 在 `cloud.js` 的 `window.hardwareCloud` 中配置自己的项目地址、浏览器可公开的发布密钥和 GitHub 登录开关。前端文件随网站公开，切勿写入数据库密码、管理密钥或个人令牌。将站点发布到 GitHub Pages 后，用两个测试账号验证进度隔离、课程讨论和私信收发。
@@ -109,7 +121,8 @@
 - `inbox.js` 和 `inbox.css` 提供全站私信提醒、未读统计和可选桌面通知。消息接收者可同步自己的已读进度，发件人看不到已读状态。
 - `account.js` 处理登录和个人资料，`cloudsync.js` 处理学习记录同步与冲突，`community.js` 和 `community.css` 提供聊天、课程讨论、私信与举报处理。Supabase 客户端随站点分发，详见[客户端许可](vendor/supabase-LICENSE.txt)。
 - `fundamentals.js`、`advanced.js`、`labs*.js` 和 `practice.js` 保留首版课程、实验和题目。`beginnings.js`、`loops.js`、`ports.js`、`passives.js`、`mos.js`、`flipflops.js`、`signals.js` 和 `board.js` 组织其余课程及对应互动内容。
-- `parts.js`、`glossary.js`、`lexicon.js` 和 `art/` 提供图鉴、词典与 SVG 插图。`calculators.js` 和 `engineering.js` 提供计算器、故障诊所和毕业设计。`drills.js`、`analysis-drills.js`、`devices.js` 和 `app.js` 提供 70 种变式计算题。`network.js` 和 `network.css` 提供三种电路的联动对照。
+- `si-lines.js`、`si-channel.js` 包含高速信号的 8 节课及实验。`si-bench.js` 和 `si-bench.css` 仅在打开链路调试台时加载。
+- `parts.js`、`glossary.js`、`lexicon.js` 和 `art/` 提供图鉴、词典与 SVG 插图。`calculators.js` 和 `engineering.js` 提供计算器、故障诊所和毕业设计。`drills.js`、`analysis-drills.js`、`devices.js` 和 `app.js` 提供 75 种变式计算题。`network.js` 和 `network.css` 提供三种电路的联动对照。
 - `devices.js` 与 `devices.css` 提供课程内嵌的互动实验。`extensions.js` 与 `extensions.css` 提供四个课内拓展。
 - `rtl.js`、`rtl/` 提供 Verilog 仿真。Icarus Verilog 与 WebAssembly 驱动按 GPL-2.0-or-later 分发，详见[许可与对应源码](rtl/README.md)。
 

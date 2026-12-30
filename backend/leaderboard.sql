@@ -8,7 +8,7 @@ grant usage on schema hw_rank to authenticated;
 create table if not exists hw_rank.entries (
  user_id uuid primary key references public.profiles(id) on delete cascade,
  courses integer not null check (courses between 0 and labs),
- labs integer not null check (labs between 0 and 88),
+ labs integer not null check (labs between 0 and 96),
  solved integer not null check (solved between 0 and 6),
  project boolean not null,
  xp integer generated always as
@@ -31,7 +31,7 @@ language sql immutable security invoker set search_path='' as $$
  select count(p.id)::integer, count(*)::integer,
    (select count(*)::integer from hw_rank.ids(doc->'solved',6)),
    coalesce(doc#>'{project,passed}'='true'::jsonb and doc#>'{project,score}'='12'::jsonb,false)
- from hw_rank.ids(doc->'lab',88) l left join hw_rank.ids(doc->'pass',88) p using(id)
+ from hw_rank.ids(doc->'lab',96) l left join hw_rank.ids(doc->'pass',96) p using(id)
 $$;
 
 -- Lock only this learner's profile to serialize progress writes with opt-in.

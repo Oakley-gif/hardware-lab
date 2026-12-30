@@ -3,6 +3,7 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
 const main=$('#app'),dialog=$('#modal'),key='hw-study-v1'
 const icons={
+ signal:'M2 12h3l2-8 4 16 3-12 2 8 2-4h4',
  chat:'M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-5 4v-4H3V5a1 1 0 0 1 1-1ZM8 9h8m-8 4h5',
  map:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16',
  lab:'M9 3h6M10 3v6L4 19q-.7 2 2 2h12q2.7 0 2-2L14 9V3M8 13h8M11 17h.1M14 18h.1',
@@ -26,7 +27,7 @@ function ic(n,z=19){return `<svg width="${z}" height="${z}" viewBox="0 0 24 24" 
 const num=n=>String(n).padStart(2,'0'),esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const courses=[...window.fundamentals,...window.advanced],bank=window.practice,labs=window.labs
 // Navigation follows the curriculum. Storage keys are independent of display positions.
-const stages=['电路基础','元器件与应用','模拟电路','数字电路','单片机与通信','电源与 PCB 设计','单板工程实战','FPGA 入门','FPGA 进阶实战']
+const stages=['电路基础','元器件与应用','模拟电路','数字电路','单片机与通信','电源与 PCB 设计','单板工程实战','FPGA 入门','FPGA 进阶实战','高速信号设计']
 const chapters=[
  [
   ['从接线到点灯',[31,32,33,34,1],'认识元件的外形和符号，沿着电池正极走一圈，找出电流返回负极的路径。'],
@@ -56,17 +57,23 @@ const chapters=[
  ],
  [['需求、调试与验收',[57,58,59,20,60,61],'围绕温度记录板，把需求拆成可测指标，记录测量值和复测结论。']],
  [['从逻辑门到呼吸灯',[21,22,23,24,25],'把数电课学过的逻辑门、触发器和计数器写成 Verilog，运行仿真验证输出。']],
- [['从自检到串口发送',[26,27,28,29,30],'先写自检，再分析状态、时序和跨时钟域信号，最后验证 UART 发送器。']]
+ [['从自检到串口发送',[26,27,28,29,30],'先写自检，再分析状态、时序和跨时钟域信号，最后验证 UART 发送器。','从边沿、阻抗和反射入手，设计走线并用眼图检查采样裕量。']],
+ [
+  ['从边沿到端接',[89,90,91,92],'先用边沿估算走线延时，再从阻抗台阶找出反射源，最后用串联电阻抑制振铃。'],
+  ['从布线到眼图',[93,94,95,96],'沿参考面找回流路径，评估邻线干扰，再用差分偏斜和眼图检查接收端的采样裕量。']
+ ]
 ]
 const idsByStage=chapters.map(blocks=>blocks.flatMap(([,ids])=>ids))
-const goals=['接通回路，学会测量，再从支路和回路推导等效电路。','从储能和整流学到晶体管开关与器件选型。','读懂波形，用放大、滤波和采样处理微弱信号。','从逻辑门到存储电路，逐拍理解计数和移位。','让单片机启动，读懂三种通信波形。','算清供电和损耗，再检查布局、布线与投板文件。','从选型到首板验收，完成温度记录板。','在浏览器里运行 Verilog，做一盏呼吸灯。','分析时序与跨时钟域传输，验证 UART 发送器。']
-const stagePath=i=>i+1
+const goals=['接通回路，学会测量，再从支路和回路推导等效电路。','从储能和整流学到晶体管开关与器件选型。','读懂波形，用放大、滤波和采样处理微弱信号。','从逻辑门到存储电路，逐拍理解计数和移位。','让单片机启动，读懂三种通信波形。','算清供电和损耗，再检查布局、布线与投板文件。','从选型到首板验收，完成温度记录板。','在浏览器里运行 Verilog，做一盏呼吸灯。','分析时序与跨时钟域传输，验证 UART 发送器。','从边沿、阻抗和反射入手，设计走线并用眼图检查采样裕量。']
+// Keep numeric routes 10–12 pointing at their original review sections.
+const stagePath=i=>i===9?'si':i+1
 const formerKey=k=>({analysis:10,mos:11,flipflop:12})[k]||Number(k)
-const stageOrder=k=>{const v=formerKey(k);return ({10:1,11:2,12:4})[v]||(Number.isInteger(v)&&v>=1&&v<=stages.length?v:0)}
+const stageOrder=k=>{if(k==='si')return 10;const v=formerKey(k);return ({10:1,11:2,12:4})[v]||(Number.isInteger(v)&&v>=1&&v<=stages.length?v:0)}
 const routeIds=idsByStage.flat(),total=routeIds.length,pos=n=>routeIds.indexOf(n)+1,serial=n=>num(pos(n)),nextId=n=>routeIds[pos(n)],prevId=n=>routeIds[pos(n)-2]
 const part=n=>idsByStage.findIndex(g=>g.includes(n)),group=i=>idsByStage[i]
 const artIndex=[1,2,3,6,4,4,3,5,6],stageArt=index=>{
  const i=index
+ if(i===9)return '<img src="art/scope.svg" alt="">'
  return [0,1,2,5,7,8].includes(i)?`<img src="art/stage${artIndex[i]}.svg" alt="">`:`<div class="stageArt">${atlas.art(({3:14,4:12,6:17})[i])}</div>`
 }
 const nav=[['home','map','学习路线'],['parts','chip','元件图鉴'],['labs','lab','实验室'],['practice','quiz','练习题库'],['chat','chat','交流社区'],['rank','trophy','排行榜'],['me','chart','我的学习']]
@@ -131,7 +138,7 @@ function redraw(full=false){
 function add(arr,n){if(!arr.includes(n))arr.push(n)}
 function remove(arr,n){if(arr.includes(n))arr.splice(arr.indexOf(n),1)}
 function toast(t){clearTimeout(ticker);$('#notice').textContent=t;$('#notice').classList.add('show');ticker=setTimeout(()=>$('#notice').classList.remove('show'),2500)}
-const current=()=>!db.done.includes(db.last)?db.last:[...routeIds.slice(pos(db.last)),...routeIds.slice(0,pos(db.last))].find(n=>!db.done.includes(n))||30
+const current=()=>!db.done.includes(db.last)?db.last:[...routeIds.slice(pos(db.last)),...routeIds.slice(0,pos(db.last))].find(n=>!db.done.includes(n))||routeIds.at(-1)
 function progress(v,max){return `<div class="bar"><b style="width:${100*v/max}%"></b></div>`}
 const shortNav={home:'路线',parts:'图鉴',labs:'实验',practice:'练习',chat:'交流',rank:'排行',me:'我的'}
 function head(active){
@@ -160,7 +167,7 @@ function lessonRows(i,at=0,showAll=false){
  const target=at||(group(i).includes(current())?current():group(i).find(n=>!db.done.includes(n))||group(i)[0])
  return chapters[i].map(([title,ids])=>{
   const count=ids.filter(n=>db.done.includes(n)).length
-  const open=showAll||ids.includes(target)
+  const open=showAll||(!at&&i===9)||ids.includes(target)
   const tag=count===ids.length?ic('check',15):count?count+' / '+ids.length:''
   return `<details class="chapter" ${open?'open':''}><summary><span>${serial(ids[0])}–${serial(ids.at(-1))}</span><b>${title}</b><small>${tag}</small>${ic('down',15)}</summary><div class="chapterList">${ids.map(n=>row(n,n===at)).join('')}</div></details>`
  }).join('')
@@ -319,11 +326,19 @@ courses[6].title='MOS 管开关与导通损耗'
 courses[50].title='D 触发器的建立与保持时间'
 window.glossary.push(...window.extraWords,...window.extensionTerms)
 const optional={38:'普通二极管、肖特基与稳压管',39:'NPN 与 PNP 三极管',8:'反相、同相放大与跟随器',49:'三变量卡诺图'}
-const stageAlias=['电路基础 电路原理 新手 入门','元件 器件 电子元件','模电 模拟电子技术','数电 数字电子技术','MCU 接口 通信协议','电源设计 电路板','硬件工程 单板开发','Verilog HDL','Verilog HDL']
+const stageAlias=['电路基础 电路原理 新手 入门','元件 器件 电子元件','模电 模拟电子技术','数电 数字电子技术','MCU 接口 通信协议','电源设计 电路板','硬件工程 单板开发','Verilog HDL','Verilog HDL','高速信号设计 信号完整性 SI PCB Signal integrity']
 const inlineLabs={71:['network','负载变化时的三种电路'],75:['mos','换个位置控制灯泡'],83:['flipflop','逐拍比较四种存储方式']}
 const jumpToLab=id=>'#lesson/'+id+'/1/extra'
 const chapterOf=n=>chapters[part(n)].find(([,ids])=>ids.includes(n))
 const bridge={
+ 89:'数字电路用 0 和 1 描述状态。现在放大一次从 0 到 1 的跳变，比较信号爬升的时间和它走到芯片另一端的时间。',
+ 90:'上一课发现信号要花时间才能走完一条线。接收端还没传回任何信息时，驱动器看到的阻抗由什么决定？',
+ 91:'先把负载设成和传输线一样的阻抗，再试试开路与短路。留意回波出现的时间，以及它是向上还是向下跳。',
+ 92:'上一课只看了一次返回的波。这次让它回到不匹配的源端，试着用一只电阻阻止它再次出发。',
+ 93:'前面假设信号有一条完整的返回路径。现在给参考地开一条槽，用手指把去程和回程都描一遍。',
+ 94:'回流路径完整以后，还要检查隔壁的走线。让一根线快速翻转，看看另一根本来静止的线上会发生什么。',
+ 95:'把相邻的两条线用来传输相反的信号。保持走线环境对称，观察间距和长度差各自影响哪个指标。',
+ 96:'接收器要在很短的时间里分辨高低。试着把许多位的波形按相同的时间基准叠在一起，寻找最稳妥的采样位置。',
  64:'串并联电路可以逐段化简。遇到多条支路交汇，先找节点，沿回路走一圈，下一步就能写出电流和电压的关系。',
  71:'分压器接上负载，输出电压就会变化。先把前面的网络换成一个电压源和一个串联电阻，再用熟悉的分压公式求解。',
  72:'上节用电压源串联电阻表示端口。本节换成电流源并联电阻，再用同一个负载检验两种画法。',
@@ -336,8 +351,9 @@ const bridge={
  7:'回到元器件课里的低侧开关。把理想导线换成导通电阻，算清负载电流增大时开关会发多少热。',
  23:'用代码描述数电课里逐拍采样的 D 触发器，比较两级寄存器在同一个时钟沿读到了什么。'
 }
-const review={71:3,74:39,80:74,87:75,81:50,7:75,23:82,24:52,28:51,29:82,30:13}
+const review={71:3,74:39,80:74,87:75,81:50,7:75,23:82,24:52,28:51,29:82,30:13,89:19}
 const related={
+ 89:[21,17],90:[21,1],91:[1,17],92:[31,17],93:[21,20],94:[21,17],95:[21,22],96:[17,22],
  74:[10,16,2],75:[10,34],76:[10,8,26],77:[10,38,17],78:[10,38,5],79:[10,34,17],80:[10,1,17],87:[10,34,14],
  81:[37,14],82:[35,17],83:[37,36],84:[39,36],85:[35,18],86:[35,36,39],88:[35,17],
  64:[26,1,16],65:[1,16],66:[26,1,16],67:[26,1],68:[26,1],69:[26,1,16],70:[26,1],71:[1,6,16],72:[1,6,16],73:[1,6],
@@ -359,10 +375,11 @@ function lookPart(id){
  pop(p.name,`<div class="partInspect"><div>${atlas.art(id)}${atlas.symbol(id)}</div>${[['外形',p.look],['作用',p.use],['接法',p.pins],['注意',p.error]].map(([t,d])=>`<p><b>${t}</b>${esc(d)}</p>`).join('')}<div class="actions"><button class="btn" data-act="close">继续学习</button><a class="link" href="#parts/${id}">查看完整图鉴 ${ic('right')}</a></div></div>`)
 }
 function launchers(){
- const tiles=[['#parts','chip','元件图鉴',atlas.items.length+' 种外形与符号'],['#clinic','target','故障诊所','6 个排故挑战'],['#tools','bolt','工程计算器','7 款计算工具'],['#glossary','book','随堂词典',window.glossary.length+' 个术语'],['#daily','quiz','每日一练','5 道变式计算题']]
+ const tiles=[['#parts','chip','元件图鉴',atlas.items.length+' 种外形与符号'],['#clinic','target','故障诊所','6 个排故挑战'],['#tools','bolt','工程计算器','7 款计算工具'],['#glossary','book','随堂词典',window.glossary.length+' 个术语'],['#daily','quiz','每日一练','5 道变式计算题'],['#highspeed','signal','高速信号设计','8 课与链路调试']]
  return `<div class="launch panel">${tiles.map(([url,icon,t,d],i)=>`<a href="${url}"><span class="ico ico${i}">${ic(icon,23)}</span><div><b>${t}</b><small>${d}</small></div>${ic('right',16)}</a>`).join('')}</div>`
 }
 function shortcuts(i){
+ if(i===9)return `<div class="stageFoot"><a href="#highspeed">${ic('signal',17)}模块导学</a><a href="#si">${ic('lab',16)}链路调试台</a></div>`
  return `<div class="stageFoot"><a href="#daily/${stagePath(i)}">${ic('quiz',16)}专项练习</a><a href="#manual/${stagePath(i)}">${ic('book',16)}实训手册</a></div>`
 }
 function projectCard(){
@@ -384,7 +401,7 @@ function writeout(label,body){
  const a=document.createElement('a'),link=URL.createObjectURL(new Blob(['\ufeff'+body],{type:'text/plain;charset=UTF-8'}))
  a.href=link;a.download=label+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(link),2000)
 }
-const recordKeys=[0,9,1,10,2,3,11,4,5,6,7,8]
+const recordKeys=[0,9,1,10,2,3,11,4,5,6,7,8,12]
 const records=[
  ['测一条灯泡回路','写出回路中有哪些元件，它们按什么顺序连接。','开关断开和闭合时各看到什么？','表笔放在哪里？电压读数如何变化？'],
  ['验证同一个端口的三种画法','画出原电路，标好 A、B、支路电流和正方向，写出一条节点方程和一条回路方程。','断开负载，计算开路电压和等效电阻。由此求出诺顿电流。','接回 6 kΩ 负载。三种画法得到的负载电压和电流是否相同？换个负载再验证一次。'],
@@ -397,9 +414,10 @@ const records=[
  ['检查投板资料','列出三个电源支路的峰值和余量。','记录原理图、封装和回流检查的问题。','列出制造、贴装文件与版本标识。'],
  ['主持首板验收','写出验收指标、供电限制和测点。','记录一次异常、排查依据、修复和复测。','保存长时间记录结果、版本和交付清单。'],
  ['验证呼吸灯','说明计数器、使能和比较器分别做什么。','记录 0%、50% 和 100% 占空比的边界值。','附上仿真的预期和实际输出。'],
- ['交付 UART 发送器','写出时钟、波特率和每位计数值。','用 0x00、0xFF、0x55 记录验证结果。','说明发送忙时如何处理新请求，以及上板前还需核对什么。']
+ ['交付 UART 发送器','写出时钟、波特率和每位计数值。','用 0x00、0xFF、0x55 记录验证结果。','说明发送忙时如何处理新请求，以及上板前还需核对什么。'],
+ ['验收高速链路','记录上升时间和走线延时，说明是否要按传输线分析。','写出走线阻抗、驱动内阻和端接方案。比较修复前后的接收端电压。','说明如何检查回流、串扰和差分偏斜。记下眼高、时间余量及通过依据。']
 ]
-const journals=[[0,1],[2,3],[4],[5,6],[7],[8],[9],[10],[11]]
+const journals=[[0,1],[2,3],[4],[5,6],[7],[8],[9],[10],[11],[12]]
 const manualFor=n=>{
  const section=n>=64&&n<=76||[39,40,51,52,81,82,83,84,85,86,88].includes(n)?2:1
  return '#manual/'+stagePath(part(n))+'/'+section
@@ -407,9 +425,9 @@ const manualFor=n=>{
 function manual(i,section=1){
  const entries=journals[i],active=entries[section-1]!==undefined?section-1:0,j=entries[active],key=recordKeys[j]
  const notes=db.manual[key]||['','','']
- const tabs=entries.length===1?'':`<div class="filters bookTabs">${entries.map((r,k)=>`<a href="#manual/${i+1}/${k+1}" class="${k===active?'active':''}">${records[r][0]}</a>`).join('')}</div>`
+ const tabs=entries.length===1?'':`<div class="filters bookTabs">${entries.map((r,k)=>`<a href="#manual/${stagePath(i)}/${k+1}" class="${k===active?'active':''}">${records[r][0]}</a>`).join('')}</div>`
  const example=({1:71,3:75,6:83})[j]
- main.innerHTML=`<div class="wrap sub narrow">${titleBar('阶段实训','完成每项记录，形成自己的实验手册。没有实物时，可以记录站内仿真结果。','<button class="btn secondary" id="downloadNotes">导出全部记录</button>')}<div class="filters">${stages.map((s,k)=>`<a href="#manual/${stagePath(k)}" class="${k===i?'active':''}">${s}</a>`).join('')}</div>${tabs}<section class="panel workbook"><div class="mini">阶段 ${num(i+1)} · ${stages[i]}</div><h2>${records[j][0]}</h2>${example?`<a class="link" href="${jumpToLab(example)}">回到第 ${serial(example)} 课动手验证 ${ic('arrow',16)}</a>`:''}${notes.map((v,k)=>`<label>${k+1}. ${records[j][k+1]}<textarea maxlength="2000" data-line="${k}" placeholder="在此记录，自动保存">${esc(v)}</textarea></label>`).join('')}<div class="between"><span id="counter"></span><a class="link" href="#labs/${stagePath(i)}">去做阶段实验 ${ic('arrow')}</a></div></section></div>`
+ main.innerHTML=`<div class="wrap sub narrow">${titleBar('阶段实训','完成每项记录，形成自己的实验手册。没有实物时，可以记录站内仿真结果。','<button class="btn secondary" id="downloadNotes">导出全部记录</button>')}<div class="filters">${stages.map((s,k)=>`<a href="#manual/${stagePath(k)}" class="${k===i?'active':''}">${s}</a>`).join('')}</div>${tabs}${i===9?'<div class="sheetLinks"><a href="#highspeed">模块导学</a><a href="#si">打开高速链路调试台</a></div>':''}<section class="panel workbook"><div class="mini">阶段 ${num(i+1)} · ${stages[i]}</div><h2>${records[j][0]}</h2>${example?`<a class="link" href="${jumpToLab(example)}">回到第 ${serial(example)} 课动手验证 ${ic('arrow',16)}</a>`:''}${notes.map((v,k)=>`<label>${k+1}. ${records[j][k+1]}<textarea maxlength="2000" data-line="${k}" placeholder="在此记录，自动保存">${esc(v)}</textarea></label>`).join('')}<div class="between"><span id="counter"></span><a class="link" href="#labs/${stagePath(i)}">去做阶段实验 ${ic('arrow')}</a></div></section></div>`
  const tally=()=>$('#counter').textContent='已记录 '+notes.filter(x=>x.trim()).length+' / 3 项'
  reflectProgress=()=>{
   notes.splice(0,3,...(db.manual[key]||['','','']))
@@ -446,10 +464,16 @@ const drills=[...window.drills.flat(),...window.analysisDrills,...window.deviceD
  [76,(a,b)=>[`假设体二极管正向导通时压降为 0.${b+3} V，${a+1} V 电源经它和 1 kΩ 电阻串联形成回路。电流是多少？`,'mA',a+1-(b+3)/10,'先扣掉二极管压降，剩余电压由电阻承担。',`I = (${a+1} − 0.${b+3}) ÷ 1`]],
  [40,(a,b)=>[`某器件手册的建议工作电压上限为 ${a+1} V，设计中电源最高达到 ${a}.${b} V。距建议上限还有多少伏？`,'V',1-b/10,'从建议上限减去电源最高值。',`${a+1} − ${a}.${b}`]],
  [78,(a,b)=>[`上管在 0 ns 收到关断命令，经过 ${a*10} ns 才停止导通。下管在 ${a*10+b*5} ns 开始导通。两管都关断了多久？`,'ns',b*5,'从下管开始导通的时刻减去上管停止导通的时刻。',`${a*10+b*5} − ${a*10}`]],
- [18,(a,b)=>[`理想去耦电容为 ${a} μF，单独提供 ${b*10} mA 恒流，持续 1 μs。电容两端电压降了多少毫伏？`,'mV',b*10/a,'用 ΔV = I × Δt ÷ C，单位采用 mA、μs、μF。',`ΔV = ${b*10} × 1 ÷ ${a}`]]
+ [18,(a,b)=>[`理想去耦电容为 ${a} μF，单独提供 ${b*10} mA 恒流，持续 1 μs。电容两端电压降了多少毫伏？`,'mV',b*10/a,'用 ΔV = I × Δt ÷ C，单位采用 mA、μs、μF。',`ΔV = ${b*10} × 1 ÷ ${a}`]],
+ [89,(a,b)=>[`走线每毫米延时 6 ps，全长 ${a*20+b*5} mm。单程延时是多少？`,'ps',6*(a*20+b*5),'把长度乘以单位长度延时。',`t = ${a*20+b*5} × 6`]],
+ [91,(a,b)=>[`一条 50 Ω 走线末端接 ${(b+1)*50} Ω 电阻。负载反射系数是多少？`,'无量纲',b/(b+2),'负载阻抗减去线阻抗，再除以两者之和。',`Γ = (${(b+1)*50} − 50) ÷ (${(b+1)*50} + 50)`]],
+ [92,(a,b)=>[`驱动器内阻为 ${a*5} Ω，要与 ${45+5*b} Ω 传输线源端匹配，应串联多大的电阻？`,'Ω',45+5*b-5*a,'驱动器内阻与外加串阻相加应等于线阻抗。',`R = ${45+5*b} − ${a*5}`]],
+ [95,(a,b)=>[`两条线等速传播，延时为 6 ps/mm。P 线长 ${60+a*5} mm，N 线长 ${60+a*5+b} mm。仅由长度引起的偏斜是多少？`,'ps',6*b,'按两条线的长度差计算。',`Δt = ${b} × 6`]],
+ [96,(a,b)=>[`NRZ 链路每秒传 ${a} Gbit，每个符号携带 1 bit。一个单位间隔 UI 是多少皮秒？`,'ps',1000/a,'1 Gb/s 对应每位 1000 ps，速率翻倍时间减半。',`UI = 1000 ÷ ${a}`]]
 ]
 // Each group has five variants tied to its parent lessons.
 const practiceGroups={
+ 10:[['传播与采样',[89,91,92,95,96],13]],
  1:[['接线与测量',[31,33,34,3,2],1],['基尔霍夫定律与回路分析',[64,65,66,67,68],10],['电源与等效',[69,70,71,72,73],10]],
  2:[['电容、电感与二极管',[36,4,37,38,6],2],['开关与器件参数',[39,74,75,76,40],11]],
  4:[['电平与逻辑',[11,47,48,49,50],4],['状态与计数',[82,51,84,52,88],12]],
@@ -476,10 +500,10 @@ function daily(stage,redo=false,section=0){
  let index=0,score=0
  main.innerHTML=`<div class="wrap sub narrow">${titleBar(redo?'计算错题':stage?stages[stage-1]+' · 专项练习':'每日一练',redo?'答对后自动从计算错题中移出。每次最多复习 5 题。':stage?'每组 5 道不同题型，可以换一组数值再练。':'优先复习错题和学过的内容。第一次练习从电路基础开始，每组 5 题。')}<div class="filters">${['每日一练',...stages].map((t,i)=>`<a href="#daily/${i?stagePath(i-1):0}" class="${i===stage&&!redo?'active':''}">${t}</a>`).join('')}<a href="#daily/review">计算错题 ${db.calcWrong.length}</a></div><div class="panel exercise" id="calcQ"></div></div>`
  const box=$('#calcQ')
- if(sets.length)box.insertAdjacentHTML('beforebegin',`<div class="filters netGroups">${sets.map(([name],k)=>`<a href="#daily/${stage}/${k+1}" class="${active===k?'active':''}">${name} · 5 题</a>`).join('')}</div>`)
+ if(sets.length>1)box.insertAdjacentHTML('beforebegin',`<div class="filters netGroups">${sets.map(([name],k)=>`<a href="#daily/${stagePath(stage-1)}/${k+1}" class="${active===k?'active':''}">${name} · 5 题</a>`).join('')}</div>`)
  function ask(){
  if(index>=tests.length){
- box.innerHTML=`<h2>${index?'答对 '+score+' / '+tests.length+' 题':'没有待订正的计算题'}</h2><p>${db.calcWrong.length?'计算错题已保留，可以再次练习。':'回到路线继续学习，或换一组新题。'}</p><div class="actions"><button class="btn" id="fresh">换一组</button>${sets.length?`<a class="link" href="#daily/${stage}/${(active+1)%sets.length+1}">练习${sets[(active+1)%sets.length][0]}</a>`:''}<a href="#home" class="link">学习路线</a></div>`
+ box.innerHTML=`<h2>${index?'答对 '+score+' / '+tests.length+' 题':'没有待订正的计算题'}</h2><p>${db.calcWrong.length?'计算错题已保留，可以再次练习。':'回到路线继续学习，或换一组新题。'}</p><div class="actions"><button class="btn" id="fresh">换一组</button>${sets.length>1?`<a class="link" href="#daily/${stagePath(stage-1)}/${(active+1)%sets.length+1}">练习${sets[(active+1)%sets.length][0]}</a>`:''}<a href="#home" class="link">学习路线</a></div>`
  $('#fresh').onclick=()=>{db.drills[setKey]=round+1;save();if(redo)go('#daily');else daily(stage,false,section)};return
  }
  const [j,value]=tests[index],[lessonId,generate]=drills[j],i=part(lessonId)+1
@@ -544,7 +568,7 @@ function lesson(n,s){
  <h1>${esc(c.title)}</h1><p class="goal">${esc(c.goal)}</p>
  <div class="steps">${['学原理','动手实验','随堂测验'].map((t,j)=>`<a href="${permalink(n,j+1)}" aria-current="${s===j?'step':'false'}"><span>${[false,db.lab.includes(n),db.pass.includes(n)][j]?ic('check',14):j+1}</span>${t}</a>`).join('')}</div>
  ${s===0?explain(n):s===1?'<div id="experiment"></div>':'<div id="quiz"></div>'}
- <div class="sheetLinks"><a href="#chat/lesson/${n}">${ic('chat',16)}本课讨论</a>${s===0?`${toolsById[n]?`<a href="#tools/${toolsById[n]}">${ic('bolt',16)}打开配套计算器</a>`:''}<a href="${manualFor(n)}">${ic('book',16)}阶段实训</a><a href="#glossary/${stagePath(i)}">${ic('search',16)}随堂词典</a>`:''}</div>
+ <div class="sheetLinks">${i===9?'<a href="#highspeed">模块导学</a><a href="#si">高速链路调试台</a>':[19,55,56,30].includes(n)?'<a href="#highspeed">进阶 · 高速信号设计</a>':''}<a href="#chat/lesson/${n}">${ic('chat',16)}本课讨论</a>${s===0?`${toolsById[n]?`<a href="#tools/${toolsById[n]}">${ic('bolt',16)}打开配套计算器</a>`:''}<a href="${manualFor(n)}">${ic('book',16)}阶段实训</a><a href="#glossary/${stagePath(i)}">${ic('search',16)}随堂词典</a>`:''}</div>
  <div class="between lessonNav"><a href="${s?permalink(n,s):!prevId(n)?'#home':permalink(prevId(n),1)}" class="link">${ic('left',16)}${s?['','学原理','动手实验'][s]:!prevId(n)?'学习路线':'上一课'}</a>
  ${s<2?`<a id="nextLink" class="btn" href="${permalink(n,s+2)}">${s?'<span id="labBtn">进入测验</span>':'动手做实验'}${ic('arrow',18)}</a>`:`<div id="quizNext"></div>`}</div></div></div></div>`
  const asideList=$('aside .rows')
@@ -596,7 +620,7 @@ function lesson(n,s){
  if(db.pass.includes(n))inlinePractice(n)
  question($('#quiz'),c.quiz,(ok)=>{
  if(ok){if(db.quizWrong.includes(n))db.revised++;remove(db.quizWrong,n);add(db.pass,n);markDone(n);onward();inlinePractice(n)}else{add(db.quizWrong,n);save()}
- return ok?`<div class="afterQuiz">${db.done.includes(n)?'本课已完成。'+(n===30?'可以去学习记录查看整体进度。':'下一课将学习「'+courses[nextId(n)-1].title+'」。'):'测验已通过，再完成实验即可过关。'} ${db.done.includes(n)&&n===group(i).at(-1)?`<div class="sheetLinks"><a href="${manualFor(n)}">阶段实训</a><a href="#daily/${stagePath(i)}">阶段练习</a>${n===61?'<a href="#project">温度记录板毕业设计</a>':''}</div>`:''}<p>想确认自己真的懂了？下面两题可以接着做，也可以留到复习时再做。</p></div>`:`<div class="sheetLinks"><a href="${permalink(n,1)}">${ic('book',16)}回顾本课原理</a><a href="${permalink(n,2)}">${ic('lab',16)}再做实验</a></div>`
+ return ok?`<div class="afterQuiz">${db.done.includes(n)?'本课已完成。'+(!nextId(n)?'接下来，试着在调试台修复三条高速链路。':'下一课将学习「'+courses[nextId(n)-1].title+'」。'):'测验已通过，再完成实验即可过关。'} ${db.done.includes(n)&&n===group(i).at(-1)?`<div class="sheetLinks"><a href="${manualFor(n)}">阶段实训</a><a href="#daily/${stagePath(i)}">阶段练习</a>${n===96?'<a href="#si">高速链路调试台</a>':''}${n===61?'<a href="#project">温度记录板毕业设计</a>':''}</div>`:''}<p>想确认自己真的懂了？下面两题可以接着做，也可以留到复习时再做。</p></div>`:`<div class="sheetLinks"><a href="${permalink(n,1)}">${ic('book',16)}回顾本课原理</a><a href="${permalink(n,2)}">${ic('lab',16)}再做实验</a></div>`
  },true)
  }
 }
@@ -647,11 +671,110 @@ function question(root,q,answer,canRetry=false){
 }
 
 function titleBar(t,desc,button=''){return `<div class="pageTitle between"><div><h1>${t}</h1><p>${desc}</p></div>${button}</div>`}
+// Signal integrity overview. Keep the practice board off the startup path.
+let benchAssets
+function openSignalBench(root,ctx){
+ const pending=document.createElement('section')
+ pending.className='wrap sub'
+ pending.innerHTML='<p role="status">正在载入高速链路调试台…</p>'
+ root.replaceChildren(pending)
+ function load(tag,url){
+  return new Promise((resolve,reject)=>{
+   const el=document.createElement(tag)
+   if(tag==='link'){el.rel='stylesheet';el.href=url}else el.src=url
+   el.onload=resolve
+   el.onerror=()=>{el.remove();reject(Error(url))}
+   document.head.appendChild(el)
+  })
+ }
+ benchAssets??=Promise.all([load('link','si-bench.css?v=10'),load('script','si-bench.js?v=10')])
+ benchAssets.then(()=>{
+  if(pending.isConnected)window.signalBench.mount(root,ctx)
+ }).catch(()=>{
+  benchAssets=null
+  if(!pending.isConnected)return
+  pending.innerHTML='<p role="alert">调试台未加载，请检查网络后重试。</p><div class="actions"><button class="btn">重新加载</button><a class="link" href="#highspeed">回到高速信号设计</a></div>'
+  pending.querySelector('button').onclick=()=>openSignalBench(root,ctx)
+ })
+}
+
+function signalGuide(root,{db}){
+ const ids=group(9)
+ const modes=['开路','50 Ω 匹配','短路']
+ root.innerHTML=`<div class="wrap sub siGuide">
+ <div class="crumb"><a href="#home">${ic('back',17)}学习路线</a>${ic('right',14)}第 10 阶段</div>
+ <div class="siHeading"><div><h1>高速信号设计</h1>
+ <p>从一条 PCB 走线出发，跟着信号走到接收端，找出波形失真的原因。</p></div><div class="siStart"></div></div>
+ <div class="siGrid">
+ <section class="panel siScope"><div class="mini">${ic('signal',18)}上手实验 · 时域反射法 TDR</div>
+ <h2>回波能告诉你线有多长吗？</h2>
+ <p>从左端送入一个阶跃，在同一端测量。先拉长走线，再改变末端连接，观察第二次跳变。</p>
+ <div class="siScreen">
+  <div class="siInstrument"><b>CH 1　源端电压 / V</b><span id="siMarker"></span></div>
+  <svg viewBox="0 0 520 252" role="img" aria-label="源端电压随时间变化，横轴为纳秒，纵轴为伏特">
+   <defs><pattern id="scopeGrid" width="28" height="18" patternUnits="userSpaceOnUse" x="46" y="19"><path d="M28 0H0V18" fill="none" stroke="#345578" stroke-width="1"/></pattern></defs>
+   <rect x="46" y="19" width="448" height="180" fill="url(#scopeGrid)" stroke="#365778"/>
+   <g fill="#c5d9f5" text-anchor="end" font-size="16">
+    <text x="37" y="43">1.0</text><text x="37" y="115">0.5</text><text x="37" y="187">0</text>
+    <path d="M46 37H494M46 109H494M46 181H494M74 19V199" stroke="#456789" fill="none" stroke-dasharray="3 4"/>
+   </g>
+   <g fill="#c5d9f5" font-size="16" text-anchor="middle">${[0,.5,1,1.5,2].map(t=>`<text x="${74+t*196}" y="221">${t}</text>`).join('')}<text x="270" y="245">时间 / ns</text></g>
+   <path stroke="#62edce" fill="none" stroke-width="3.6" stroke-linecap="round" d="M46 181H74V109" />
+   <g id="siTrace"></g>
+  </svg>
+ </div>
+ <div class="siSlider"><label for="siLength">走线长度</label><input id="siLength" type="range" min="20" max="150" step="5" value="100"><output for="siLength" id="siMm"></output></div>
+ <div class="siMode"><b>末端连接</b><div class="seg">${modes.map((t,k)=>`<button data-load="${k}" aria-pressed="${k===0}">${t}</button>`).join('')}</div></div>
+ <div id="siReading" aria-live="polite"></div>
+ <details class="siTheory"><summary>为什么用往返时间？</summary>
+ <p>信号先到末端，反射后再回到源端。这里假设每毫米单程延时为 6 ps，回波延时为 2 × 线长 × 6 ps/mm。若看到 1.2 ns 的回波，线长约为 1200 ÷ 12 = 100 mm。</p>
+ <p>模型使用 1 V 理想阶跃、50 Ω 源阻抗和无损 50 Ω 传输线。起始电压为 0.5 V。实测需校准夹具、传播速度和上升时间。</p>
+ <a class="link" href="#lesson/91/1">学习负载反射系数 ${ic('right',16)}</a></details>
+ </section>
+ <section class="panel siOrder"><div class="between"><h2>学习顺序</h2><span class="siDone"></span></div>
+ <div class="siMeter"></div><div class="siLessons"></div>
+ <div class="siLinks"><a href="#labs/si">${ic('lab',17)}课内实验</a><a href="#practice/set/si/0">${ic('quiz',16)}16 道练习</a><a href="#daily/si">${ic('bolt',16)}计算专项</a><a href="#glossary/si">${ic('book',16)}术语速查</a></div>
+ </section></div>
+ <section class="siFinish panel"><img src="art/scope.svg" alt="" width="115" height="85"><div><div class="mini">综合实战 · 3 个任务</div><h2>高速链路调试台</h2><p>先测量，再修改端接、间距和线长。复测通过后，把判断依据写进实训手册。</p></div>
+ <div><a class="btn" href="#si">开始调试 ${ic('arrow',17)}</a><a class="link" href="#manual/si">打开实训手册 ${ic('right',15)}</a></div></section>
+ <div class="siBefore">需要先补基础？<a href="#lesson/19/1">阻抗与端接基础</a> · <a href="#lesson/51/1">建立与保持时间</a> · <a href="#lesson/60/1">示波器测量</a></div>
+ </div>`
+ const slider=$('#siLength')
+ let load=0
+ function paint(){
+  const length=+slider.value,t=length*12/1000,x=74+t*196
+  const gamma=[1,0,-1][load],y=109-72*gamma,final=(.5*(1+gamma)).toFixed(1)
+  const at=t.toFixed(2)+' ns'
+  $('#siMm').textContent=length+' mm'
+  $('#siMarker').textContent=gamma?'回波　'+at:'无反射'
+  $('#siTrace').innerHTML=`<path fill="none" stroke="#62edce" stroke-width="3.6" stroke-linejoin="round" d="M74 109H${x}V${y}H494"/>`+
+   (gamma?`<path stroke="#ffce66" d="M${x} 19V199" stroke-dasharray="5 4" stroke-width="1.7"/><circle cx="${x}" cy="${y}" r="5" fill="#ffce66"/><text x="${x>362?x-10:x+10}" y="${y===37?65:165}" text-anchor="${x>362?'end':'start'}" fill="#ffda85" font-weight="600" font-size="17">${at}</text>`:'')
+  $('#siReading').textContent=gamma?`信号走了 ${2*length} mm 才回到起点。${modes[load]}产生${gamma===1?'同向':'反向'}反射，源端电压在 ${at} 从 0.5 V ${gamma===1?'升':'降'}到 ${final} V。`:'负载与走线阻抗相等，电压保持在 0.5 V。没有来自末端的回波，无法靠这个波形判断线长。'
+ }
+ slider.oninput=paint
+ $$('.siMode button').forEach(b=>b.onclick=()=>{
+  load=+b.dataset.load
+  $$('.siMode button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))
+  paint()
+ })
+ paint()
+ function refresh(){
+  const count=ids.filter(id=>db.done.includes(id)).length
+  const next=ids.includes(db.last)&&!db.done.includes(db.last)?db.last:ids.find(id=>!db.done.includes(id))
+  $('.siDone').textContent='已完成 '+count+' / '+ids.length
+  $('.siMeter').innerHTML=progress(count,ids.length)
+  $('.siStart').innerHTML=`<a class="btn" href="${next?'#lesson/'+next:'#si'}">${ic('play',15)}${!next?'进入调试台':(count||db.step[next]?'继续第 ':'开始第 ')+next+' 课'}</a>`
+  $('.siLessons').innerHTML=chapters[9].map(([title,units],j)=>`<h3><span>${num(j+1)}</span>${title}</h3>${units.map(n=>row(n)).join('')}`).join('')
+ }
+ refresh()
+ return refresh
+}
+
 function laboratory(stage=0){
  const filters=['全部',...stages]
  main.innerHTML=`<div class="wrap sub">${titleBar('互动实验室','先预测结果，再调一个参数。实验达标后会同步到对应课程。',`<span class="pill">${ic('lab')}已达标 ${db.lab.length} / ${total}</span>`)}
  ${launchers()}<div class="filters">${filters.map((f,i)=>`<a class="${i===stage?'active':''}" href="#labs/${i?stagePath(i-1):0}">${f}</a>`).join('')}</div>
- <div class="stages labgrid">${routeIds.map(n=>{
+ ${stage===10?'<div class="sheetLinks"><a href="#highspeed">模块导学</a><a href="#si">高速链路调试台 · 3 个排故任务</a></div>':''}<div class="stages labgrid">${routeIds.map(n=>{
  const l=labs[n-1]
  if(!l||stage&&part(n)!==stage-1)return ''
  return `<a class="panel labCard" href="#lesson/${n}/2"><div class="between"><span class="mini">LAB ${serial(n)}</span>${db.lab.includes(n)?`<span class="passed">${ic('check',16)}已达标</span>`:ic('arrow')}</div><h3>${esc(l.title)}</h3><div class="thumb">${l.run(db.values[n]||seed(l),viz).figure}</div><p>${esc(l.task)}</p></a>`
@@ -708,7 +831,7 @@ function dashboard(){
  main.innerHTML=`<div class="wrap sub">${titleBar('我的学习',saved?'查看课程、实验、错题与实训记录。':'此浏览器无法保存进度，离开前请导出备份。',`<button data-act="backup" class="btn secondary">${ic('save')}备份与恢复</button>`)}
  ${account.panel()}
  <div class="panel stats">${[['完成课程',db.done.length,total],['实验达标',db.lab.length,total],['练习答对',db.right.length,bank.length],['待复习',db.wrong.length,bank.length]].map(([t,v,m],i)=>`<a href="${['#home','#labs','#practice','#practice/wrong'][i]}"><div class="between">${t} ${ic('right',17)}</div><h2>${v}<small> / ${m}</small></h2>${progress(v,m)}</a>`).join('')}</div>
- <div class="panel resume between"><div><div class="mini">${ic(complete?'trophy':'flag')}${complete?'全部课程已完成':'接下来学'}</div><h3>${complete?'再挑战一次 UART 发送器':serial(n)+' · '+courses[n-1].title}</h3><p>${courses[n-1].goal}</p></div><a class="btn" href="#lesson/${n}">${complete?'回顾项目':'继续学习'} ${ic('arrow',16)}</a></div>
+ <div class="panel resume between"><div><div class="mini">${ic(complete?'trophy':'flag')}${complete?'全部课程已完成':'接下来学'}</div><h3>${complete?'再看一次眼图与采样裕量':serial(n)+' · '+courses[n-1].title}</h3><p>${courses[n-1].goal}</p></div><a class="btn" href="#lesson/${n}">${complete?'回顾项目':'继续学习'} ${ic('arrow',16)}</a></div>
  <div class="duo"><div class="panel"><h3>阶段进度</h3>${stages.map((s,i)=>{
  const ids=group(i),co=ids.filter(k=>db.done.includes(k)).length
  return `<a class="row" href="#lesson/${ids.find(k=>!db.done.includes(k))||ids[0]}"><span class="index">${num(i+1)}</span>${s}<small>${co} / ${ids.length}</small>${ic('right',16)}</a>`
@@ -760,15 +883,15 @@ function lookup(showWords=false){
  pop('知识搜索',`<div class="find">${ic('search',21)}<input id="needle" placeholder="搜索课程、元件、实验或术语" autocomplete="off" aria-label="关键词"></div>
  <div class="filters" id="categories">${['全部','课程','实验','术语','元件'].map((t,i)=>`<button data-filter="${i}">${t}</button>`).join('')}</div><div id="matches"></div>`)
  const input=$('#needle'),res=$('#matches'),norm=t=>t.normalize('NFKC').toLowerCase().replace(/[\s·_−-]/g,'')
- const aliases={8:'运算放大器 反相放大器 同相放大器 电压跟随器 虚地',38:'PN结 稳压二极管 齐纳二极管 肖特基二极管',39:'NPN三极管 PNP三极管 BJT 基极电阻',49:'卡诺图 逻辑化简 格雷码',74:'MOS管 MOSFET NMOS管 金属氧化物半导体场效应晶体管 场效应管',75:'PMOS管 P沟道 MOS开关',77:'MOS管 驱动器 Qg',79:'MOS管 选型 SOA',80:'MOS管 模电 共源极放大电路',81:'RS触发器 SR触发器 锁存器',82:'D锁存器 D触发器 DFF flip flop',83:'JK触发器 RS触发器 JKFF',84:'T触发器 TFF T撇触发器',85:'触发器 置位 复位',86:'触发器转换 激励表',87:'CMOS管 反相器',88:'移位寄存器 串入并出',64:'电路分析 ',65:'基尔霍夫第一定律 基尔霍夫定律 基尔霍夫电流定律 Kirchhoff KCL',66:'基尔霍夫第二定律 基尔霍夫定律 基尔霍夫电压定律 Kirchhoff KVL',71:'戴维宁定理 戴维南定理 戴维南等效 Thevenin Thévenin',72:'诺顿定理 诺顿等效 Norton'}
- const list=[...routeIds.map(n=>[courses[n-1].title,courses[n-1].goal,n,1,(aliases[n]||'')+stages[part(n)]+stageAlias[part(n)]+chapterOf(n)[0]+(n>=64&&n<=73?'电路分析 电路定理':n>=74&&n<=79?'场效应管 MOS管':n>=81&&n<=86?'触发器 时序逻辑':'')+(optional[n]||'')+courses[n-1].steps.map(s=>s.body).join('')]),...routeIds.map(n=>[labs[n-1].title,labs[n-1].task,n,2,'']),...window.glossary.map(g=>[...g,3,'']),...atlas.items.map(p=>[p.name,p.use,p.id,4,p.en+p.code+p.look+p.alias]),['MOS 管开关实验','切换 NMOS 和 PMOS，观察栅源电压与灯泡。',75,5,'MOS管 场效应管 MOSFET'],['触发器逐拍实验','手动给时钟，对照 RS、D、JK、T 触发器的波形和真值表。',83,5,'D触发器 RS触发器 JK触发器 T触发器 DFF'],['等效电路对照实验','用同一负载比较原电路、戴维南与诺顿等效。',71,5,'基尔霍夫定律 KCL KVL Thevenin Norton']]
+ const aliases={89:'传输线 临界线长 边沿 上升沿',90:'微带线 叠层 50欧 阻抗控制',91:'反射系数 TDR 时域反射',92:'串联终端 阻抗匹配 振铃',93:'跨分割 换层 地过孔',94:'串扰 耦合',95:'差分对 等长 Skew',96:'眼图 眼宽 抖动 UI NRZ',8:'运算放大器 反相放大器 同相放大器 电压跟随器 虚地',38:'PN结 稳压二极管 齐纳二极管 肖特基二极管',39:'NPN三极管 PNP三极管 BJT 基极电阻',49:'卡诺图 逻辑化简 格雷码',74:'MOS管 MOSFET NMOS管 金属氧化物半导体场效应晶体管 场效应管',75:'PMOS管 P沟道 MOS开关',77:'MOS管 驱动器 Qg',79:'MOS管 选型 SOA',80:'MOS管 模电 共源极放大电路',81:'RS触发器 SR触发器 锁存器',82:'D锁存器 D触发器 DFF flip flop',83:'JK触发器 RS触发器 JKFF',84:'T触发器 TFF T撇触发器',85:'触发器 置位 复位',86:'触发器转换 激励表',87:'CMOS管 反相器',88:'移位寄存器 串入并出',64:'电路分析 ',65:'基尔霍夫第一定律 基尔霍夫定律 基尔霍夫电流定律 Kirchhoff KCL',66:'基尔霍夫第二定律 基尔霍夫定律 基尔霍夫电压定律 Kirchhoff KVL',71:'戴维宁定理 戴维南定理 戴维南等效 Thevenin Thévenin',72:'诺顿定理 诺顿等效 Norton'}
+ const list=[['高速信号设计','学习线路阻抗、反射、端接、串扰与眼图，先试一次时域反射测量。',89,6,'SI 信号完整性 TDR'],['高速链路调试台','修复振铃、串扰和差分偏斜，比较改动前后的波形。',96,7,'高速信号设计 PCB SI'],...routeIds.map(n=>[courses[n-1].title,courses[n-1].goal,n,1,(aliases[n]||'')+stages[part(n)]+stageAlias[part(n)]+chapterOf(n)[0]+(n>=64&&n<=73?'电路分析 电路定理':n>=74&&n<=79?'场效应管 MOS管':n>=81&&n<=86?'触发器 时序逻辑':'')+(optional[n]||'')+courses[n-1].steps.map(s=>s.body).join('')]),...routeIds.map(n=>[labs[n-1].title,labs[n-1].task,n,2,'']),...window.glossary.map(g=>[...g,3,'']),...atlas.items.map(p=>[p.name,p.use,p.id,4,p.en+p.code+p.look+p.alias]),['MOS 管开关实验','切换 NMOS 和 PMOS，观察栅源电压与灯泡。',75,5,'MOS管 场效应管 MOSFET'],['触发器逐拍实验','手动给时钟，对照 RS、D、JK、T 触发器的波形和真值表。',83,5,'D触发器 RS触发器 JK触发器 T触发器 DFF'],['等效电路对照实验','用同一负载比较原电路、戴维南与诺顿等效。',71,5,'基尔霍夫定律 KCL KVL Thevenin Norton']]
  let filter=showWords?3:0
  function find(){
  const q=norm(input.value)
  $$('#categories button').forEach(b=>b.classList.toggle('active',filter===+b.dataset.filter))
  const rank=([t,v,n,,body])=>norm(t).includes(q)?3:norm(v).includes(q)?2:norm(body).includes(q)?1:0
- const hit=list.filter(x=>(!filter||x[3]===filter||filter===2&&x[3]===5)&&rank(x)).sort((a,b)=>rank(b)-rank(a))
- res.innerHTML=hit.map(([t,v,n,type])=>`<a href="${type===5?jumpToLab(n):type===4?'#parts/'+n:permalink(n,type===2?2:1)}"><span class="mini">${['','课程','实验','术语','元件','课内拓展'][type]} · ${type===4?num(n):serial(n)}</span><b>${esc(t)}</b><p>${esc(v)}</p></a>`).join('')||'<p>没有匹配结果，试试「时钟」「电阻」或「PWM」。</p>'
+ const hit=list.filter(x=>(!filter||x[3]===filter||filter===2&&[5,7].includes(x[3])||filter===1&&x[3]===6)&&rank(x)).sort((a,b)=>rank(b)-rank(a))
+ res.innerHTML=hit.map(([t,v,n,type])=>`<a href="${type===6?'#highspeed':type===7?'#si':type===5?jumpToLab(n):type===4?'#parts/'+n:permalink(n,type===2?2:1)}"><span class="mini">${['','课程','实验','术语','元件','课内拓展','学习模块','综合实验'][type]} · ${type>=6?'高速信号':type===4?num(n):serial(n)}</span><b>${esc(t)}</b><p>${esc(v)}</p></a>`).join('')||'<p>没有匹配结果，试试「时钟」「电阻」或「PWM」。</p>'
  }
  $$('#categories button').forEach(b=>b.onclick=()=>{filter=+b.dataset.filter;find()})
  input.oninput=find;input.focus();find()
@@ -849,6 +972,12 @@ function sources(){
  ['TI · I²C 上拉电阻的选择','https://www.ti.com/lit/an/slva689a/slva689a.pdf'],
  ['Analog Devices · UART 帧与波特率','https://www.analog.com/en/resources/analog-dialogue/articles/2020/11/24/18/10/uart-a-hardware-communication-protocol.html'],
  ['Analog Devices · 采样与混叠','https://www.analog.com/media/en/training-seminars/tutorials/MT-002.pdf'],
+ ['TI · 高速数字系统与传输线','https://www.ti.com/lit/ug/spru889/spru889.pdf'],
+ ['TI · 走线延时与边沿时间','https://www.ti.com/lit/ml/slyp172/slyp172.pdf#page=51'],
+ ['McMaster University · 微带线的阻抗估算','https://www.ece.mcmaster.ca/faculty/natalia/antenna_dload/current_lectures/L20_Mstrip1.pdf'],
+ ['Tektronix · 时域反射测量原理','https://map-assets.tek.com/map-assets/emea/pdf-files/Tektronix-Understanding-Applying-TDR-Primer_48W-74128-0.pdf#page=8'],
+ ['TI · 高速接口 PCB 布局与布线','https://www.ti.com/lit/an/spraar7j/spraar7j.pdf'],
+ ['Tektronix · 眼图与信号完整性','https://www.tek.com/en/documents/application-note/anatomy-eye-diagram'],
  ['TI · 高速电路板布局指南','https://www.ti.com/lit/an/scaa082a/scaa082a.pdf'],
  ['AMD · 查找表 LUT','https://docs.amd.com/r/en-US/ug474_7Series_CLB/Look-Up-Table'],
  ['AMD · 单比特跨时钟域同步器','https://docs.amd.com/r/en-US/ug1344-versal-architecture-libraries/XPM_CDC_SINGLE'],
@@ -875,8 +1004,8 @@ function route(){
  const alias=({network:71,mos:75,flipflop:83})[location.hash.slice(1)]
  if(Number.isInteger(alias))history.replaceState(null,'',jumpToLab(alias))
  const [p,a,b,c]=location.hash.slice(1).split('/'),n=Number(a),valid=Number.isInteger(n)&&n>=1&&n<=total
- const active=nav.find(x=>x[0]===({daily:'practice',clinic:'labs',tools:'labs',glossary:'parts',manual:'me',project:'me',awards:'me'}[p]||p))||nav[0]
- head(active[0]);document.title=(p==='lesson'&&valid?courses[n-1].title:({clinic:'故障诊所',project:'温度记录板',manual:'阶段实训',tools:'工程计算器',daily:'每日一练',glossary:'随堂词典',awards:'成就中心'}[p]||active[2]))+' · 硬件研习社'
+ const active=nav.find(x=>x[0]===({highspeed:'home',si:'labs',daily:'practice',clinic:'labs',tools:'labs',glossary:'parts',manual:'me',project:'me',awards:'me'}[p]||p))||nav[0]
+ head(active[0]);document.title=(p==='lesson'&&valid?courses[n-1].title:({highspeed:'高速信号设计',si:'高速链路调试台',clinic:'故障诊所',project:'温度记录板',manual:'阶段实训',tools:'工程计算器',daily:'每日一练',glossary:'随堂词典',awards:'成就中心'}[p]||active[2]))+' · 硬件研习社'
  inbox?.paintHeader()
  const ctx={db,save,ic,esc,toast,pop,lessonLink:id=>permalink(id,1)}
  const stage=stageOrder(a)
@@ -893,6 +1022,10 @@ function route(){
   if(!room)main.innerHTML='<div class="wrap sub"><div class="panel workbook"><h2>无法打开这个对话</h2><p>请检查链接，或重新选择聊天对象。</p><a class="link" href="#chat">返回交流大厅</a></div></div>'
   else stopRoom=window.community.mount(main,room,{...ctx,...account.chat(),go,inbox,openInbox:location.hash==='#chat/inbox',lessons:routeIds.map(id=>({id,serial:serial(id),title:courses[id-1].title}))})
  }
+ else if(p==='highspeed'){
+  reflectProgress=signalGuide(main,ctx)
+ }
+ else if(p==='si')openSignalBench(main,ctx)
  else if(p==='parts')atlas.mount(main,a,ctx)
  else if(p==='tools')calculators.mount(main,a,ctx)
  else if(p==='clinic'||p==='project'){

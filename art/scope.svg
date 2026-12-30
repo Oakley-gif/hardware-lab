@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 216 148">
+ <defs>
+  <linearGradient id="case" x2=".2" y2="1"><stop stop-color="#fafcff"/><stop offset="1" stop-color="#b4ccec"/></linearGradient>
+  <linearGradient id="bezel" x2="1" y2="1"><stop stop-color="#172f59"/><stop offset="1" stop-color="#09516d"/></linearGradient>
+  <linearGradient id="dial"><stop stop-color="#6089bd"/><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#8ba8cb"/></linearGradient>
+  <pattern id="grid" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M12 0H0V12" fill="none" stroke="#69b4d8" stroke-width="1" opacity=".4"/></pattern>
+  <path id="rise" d="M0 50H12C25 50 29 45 36 25S51 2 62 2H73C89 2 95 14 101 31S114 50 124 50" fill="none" stroke-linecap="round"/>
+  <g id="knob"><circle r="10.5" fill="#708db3"/><circle r="9.4" fill="url(#dial)"/><circle r="7" fill="#eff5ff"/><path d="M0 -6V-2" stroke="#255382" stroke-width="2"/></g>
+ </defs>
+ <g transform="rotate(-5 108 74)">
+ <path d="M37 106v23h17v-21m99 6v16h15v-19" fill="#476795"/>
+ <path d="M16 22l11-9q3-3 10-3h145q19 0 19 17v75q0 7-5 11l-10 9" fill="#8aa5ca"/><path d="M16 22l12-9q3-3 10-3h144l10 2-14 14" fill="#e4edfe"/>
+ <rect x="13" y="20" width="178" height="103" rx="11" fill="url(#case)" stroke="#91aacf" stroke-width="1.5"/>
+ <rect x="20" y="28" width="126" height="86" rx="6" fill="#4a618a"/><rect x="23" y="31" width="120" height="80" rx="5" fill="url(#bezel)"/><path fill="url(#grid)" d="M23 31h120v80H23z"/>
+ <g transform="translate(28 48) scale(.88 .89)" stroke-width="2.5" stroke="#53ffdb">
+  <use href="#rise"/><use href="#rise" transform="translate(0 52) scale(1 -1)"/>
+  <use href="#rise" transform="translate(-4 1)" opacity=".5"/><use href="#rise" transform="translate(4 50) scale(1 -1)" opacity=".5"/>
+  <path d="M62 -11V64" stroke="#ffcf55" stroke-width="1.6" stroke-dasharray="4 4"/>
+ </g>
+ <path d="M29 39h28m4 0h8" stroke="#8af8dc" stroke-width="2"/><path d="M30 103h12m4 0h14" stroke="#ffcf55" stroke-width="2"/>
+ <rect x="153" y="29" width="28" height="6" rx="3" fill="#7b9ac3"/><use href="#knob" x="167" y="51"/>
+ <path d="M154 69h10m6 0h10" stroke="#5c81ac" stroke-width="6"/><path d="M154 80h10m6 0h10" stroke="#88a8d2" stroke-width="6"/>
+ <circle cx="160" cy="101" r="7.4" fill="#f7bd3e"/><circle cx="176" cy="101" r="7.4" fill="#36c9bc"/>
+ <path d="M160 101h.1m15.9 0h.1" stroke="#2d456a" stroke-linecap="round" stroke-width="8"/>
+ </g></svg>

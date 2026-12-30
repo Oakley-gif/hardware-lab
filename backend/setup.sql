@@ -27,7 +27,7 @@ create table if not exists public.study_progress (
 create table if not exists public.messages (
  id bigint generated always as identity primary key,
  user_id uuid not null default auth.uid(),
- room text not null check(room in ('lobby','dm') or room ~ '^lesson:([1-9]|[1-7][0-9]|8[0-8])$'),
+ room text not null check(room in ('lobby','dm') or room ~ '^lesson:([1-9]|[1-8][0-9]|9[0-6])$'),
  recipient_id uuid,
  body text not null,
  reply_to bigint,
