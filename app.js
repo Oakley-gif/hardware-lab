@@ -1172,9 +1172,10 @@ function route(){
  const stage=stageOrder(a)
  if(p==='studio'){
   stopRoom=window.HWStudio.mount(main,a,b,{...ctx,stages,idsByStage,bank,courses,routeIds,serial})
-  const view=db.studio?.[a]
+  const record=window.HWStudio.recordKey(a,b)
+  const view=db.studio?.[record]
   reflectProgress=()=>{
-   if(!a||a==='radar'||(a!=='tutor'&&view!==db.studio?.[a]))route()
+   if(!a||a==='warmup'||a==='radar'||(a!=='tutor'&&view!==db.studio?.[record]))route()
   }
  }
  else if(p==='rank'){

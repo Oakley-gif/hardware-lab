@@ -22,7 +22,7 @@
     return [pin(0,0,0,-2),pin(0,1,-2,0),pin(1,0,2,0),pin(1,1,0,-2),pin(2,0,0,2),pin(2,1,0,2)]
   }
   function fits(p) {
-    const dims={J1:[1.4,3.3],R1:[2.8,.98],D1:[1.44,3.3]}
+    const dims=footprint
     return parts.every((part,k)=>{
       const [x,y]=p[part],[a,b]=dims[part]
       return x>=a+.3 && x<=17.7-a && y>=b+.3 && y<=11.7-b &&
@@ -64,7 +64,7 @@
     return out
   }
   // Approximate the poured zone on a 0.125 mm grid to catch isolated ground islands.
-  function reachable(features,start,end) {
+  function reachable(features,start,end,hard) {
     const n=8, stride=18*n+1, grid=new Uint8Array(stride*(12*n+1))
     for(const {a,b,i,l,r} of features){
       if(!l||i===2)continue
@@ -72,6 +72,10 @@
       for(let y=Math.max(0,Math.min(a[1],b[1])*n-pad);y<=Math.min(12*n,Math.max(a[1],b[1])*n+pad);y++)
         for(let x=Math.max(0,Math.min(a[0],b[0])*n-pad);x<=Math.min(18*n,Math.max(a[0],b[0])*n+pad);x++)
           if(pointSegment([x/n,y/n],a,b)<r+.4)grid[y*stride+x]=1
+    }
+    if(hard){
+      for(let y=0;y<=12*n;y++)for(let x=0;x<=18*n;x++)
+        if(Math.hypot(x/n-boss[0],y/n-boss[1])<keepout)grid[y*stride+x]=1
     }
     const id=p=>n*(p[0]+p[1]*stride)
     const queue=[id(start)],target=id(end)
@@ -90,7 +94,62 @@
     }
     return false
   }
-  function inspect(s) {
+// The 2 mm mechanical exclusion already includes the assembly clearance.
+  const boss=[8,5],keepout=2
+  const footprint={J1:[1.4,3.3],R1:[2.8,.98],D1:[1.44,3.3]}
+  const length=w=>w?.slice(1).reduce((sum,q,i)=>sum+dist(q,w[i]),0)??0
+  function routeShape(w){
+    return w?.slice(1).every((q,i)=>{
+      const p=w[i],dx=q[0]-p[0],dy=q[1]-p[1]
+      if(dx&&dy&&Math.abs(dx)!==Math.abs(dy))return false
+      if(!i||q[2]!==p[2])return true
+      const a=w[i-1]
+      return (p[0]-a[0])*dx+(p[1]-a[1])*dy>=Math.SQRT1_2*dist(p,q)*dist(a,p)-1e-8
+    })
+  }
+  function mechanical(s){
+    return parts.every(k=>{
+      const [x,y]=s.p[k],[w,h]=footprint[k]
+      return Math.hypot(Math.max(0,Math.abs(x-boss[0])-w),Math.max(0,Math.abs(y-boss[1])-h))>=keepout
+    })
+  }
+  function boardReview(s,r,pads){
+    const {features,connected,conflict,hasPlane}=r
+    const spans=[0,2].map(i=>dist(pads[i].xy,pads[i+1].xy))
+    const sum=spans[0]+spans[1],skew=Math.abs(spans[0]-spans[1])
+    const lengthCu=length(s.w[0])+length(s.w[1])
+    const obstruction=features.find(z=>pointSegment(boss,z.a,z.b)<keepout+z.r-1e-8)
+    const aligned=same(s.p.J1,[2,7])&&same(s.p.D1,[15,7])
+    const placed=aligned&&mechanical(s)&&sum<=11.1&&skew<=1.1
+    const run=s.w.slice(0,2)
+    const shape=run.every(w=>!w||(w.every(q=>!q[2])&&routeShape(w)))
+    const routed=placed&&connected[0]&&connected[1]&&!conflict&&!obstruction&&shape&&lengthCu<=11.6
+    const g=s.w[2]
+    const grounded=routed&&hasPlane&&connected[2]&&same(g[0],pads[4].xy)&&features.filter(z=>z.via).length===1&&length(g)<=2.3&&routeShape(g)
+    // mΩ per square at 70°C, evaluated at the narrowest permitted line width.
+    const resistance=lengthCu/.32*.52*(1+.0039*50)
+    const drop=(3.3*1.05-1.75)*1e6*(resistance/1000)/(330*.95+resistance/1000)
+    const correct=(x,n,eps)=>typeof x==='string'&&/^\s*(?:\d+\.?\d*|\.\d+)\s*$/.test(x)&&Math.abs(Number(x)-n)<=eps
+    const verified=grounded&&correct(s.audit?.[0],resistance,.05)&&correct(s.audit?.[1],drop,.2)
+    const warn=!mechanical(s)?'器件外框侵入安装区。':obstruction?nets[obstruction.i].name+' 的铜面侵入安装区。':
+      !aligned?'检查面板开口和接插件中心。':!placed?'检查两段飞线之和与长度差。':
+      !shape?'信号须在顶层，沿横、纵或对角线布线，每次转向不超过 45°。':
+      lengthCu>11.6?'信号走线超长，请收紧绕行。':routed&&g&&!grounded&&s.pour?'检查地孔数量、引线长度、方向及地铜连通。':''
+    return {...r,placed,obstruction,sum,skew,lengthCu,grounded,verified,resistance,drop,warn,checks:[placed,routed,verified]}
+  }
+  function auditForm(s,r,esc){
+    return `<section class="pcbt-audit">
+      <h3>量产复核 · 供电压降</h3>
+      <p>只计算 3V3 与 LED 两段铜线，忽略回流和接触电阻。线宽 0.36 ± 0.04 mm，铜箔 20 °C 方阻 0.52 mΩ/□，电阻温度系数 +0.39%/°C。按线性模型计算 70 °C 的最大总线阻。</p>
+      <p>电源 3.3 V ±5%，R1 为 330 Ω ±5%，LED 正向压降 1.75～2.10 V。把上述铜阻串入回路，算两段铜线合计的最大压降。</p>
+      <div>${['铜线总电阻 · mΩ','铜线总压降 · µV'].map((label,i)=>`<label>${label}<input class="ws-field" inputmode="decimal" maxlength="15" data-audit="${i}" value="${esc(s.audit?.[i]||'')}"></label>`).join('')}</div>
+      <small>电阻容差 ±0.05 mΩ，压降容差 ±0.2 µV。提交前确认本次走线长度。</small>
+      <button type="button" data-pb="audit" class="pcbt-check" ${r.grounded?'':'disabled'}>${r.grounded?'提交布局与计算':'完成布线和铺地后提交'}</button>
+      <div role="status" class="pcbt-result"></div>
+    </section>`
+  }
+
+  function inspect(s,hard=false) {
     const features=copper(s), pads=pins(s.p)
     let conflict=null
     for(let a=0;a<features.length;a++)for(let b=a+1;b<features.length;b++){
@@ -103,11 +162,12 @@
     const [a,b,c,d,e,f]=pads.map(z=>z.xy)
     const placed=a[1]===b[1]&&d[1]===c[1]&&a[0]<b[0]&&c[0]<d[0]&&s.p.J1[0]===2&&s.p.D1[0]===15
     const g=s.w[2], vias=features.filter(z=>z.via&&z.i===2)
-    const hasPlane=s.pour&&vias.some(v=>reachable(features,v.a,f))
+    const hasPlane=s.pour&&vias.some(v=>reachable(features,v.a,f,hard))
     const near=vias.some(v=>dist(e,v.a)<=3.01)
     const connected=[!!s.w[0],!!s.w[1],!!g&&(!same(g.at(-1),g.at(-2))||hasPlane)]
-    return {placed,connected,conflict,near,hasPlane,features,
+    const report={placed,connected,conflict,near,hasPlane,features,
       checks:[placed,placed&&connected[0]&&connected[1]&&!conflict,placed&&connected.every(Boolean)&&near&&hasPlane&&!conflict]}
+    return hard?boardReview(s,report,pads):report
   }
   const icon=(d)=>`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`
   const icons={
@@ -127,7 +187,7 @@
   function drawing(s,r,ui) {
     const pads=pins(s.p),{features,conflict}=r
     const mask=features.filter(z=>z.l&&z.i!==2).map(z=>line(z.a,z.b,'#000',72*(z.r+.4))).join('')
-    const guide=ui.mode==='place'&&!r.placed&&s.p.R1[1]!==s.p.J1[1]-2
+    const guide=!ui.hard&&ui.mode==='place'&&!r.placed&&s.p.R1[1]!==s.p.J1[1]-2
     const d=s.p.J1[1]-2
     const ghost=guide?`<g transform="translate(288 ${coord(d)})"><rect x="-100" y="-32" width="200" height="64" rx="9" fill="#7ef5cf24" stroke="#8ff8d0" stroke-width="2.8" stroke-dasharray="7 5"/><text fill="#a0ffe2" y="7" text-anchor="middle" font-size="20">放置 R1</text></g>`:''
     const guides=nets.map((net,i)=>{
@@ -156,34 +216,39 @@
     const vias=features.filter(z=>z.via).map(z=>viaAt(z.a)).join('')
     const pending=ui.draft.slice(1).map((q,j)=>same(q,ui.draft[j])?viaAt(q):line(ui.draft[j],q,q[2]?'#9ed8ff':'#ffb789',10)).join('')
     const alert=conflict?[conflict.f,conflict.g].map(z=>line(z.a,z.b,'#ff5066',2*z.r*36+12,'opacity=".76"')).join(''):''
-    return `<defs><pattern id="pcbt-grid" width="36" height="36" x="-18" y="-18" patternUnits="userSpaceOnUse"><circle cx="18" cy="18" r="2.6" fill="#a9d5ca" opacity=".48"/></pattern><linearGradient id="pcbt-board" x2="1" y2="1"><stop stop-color="#164c47"/><stop offset="1" stop-color="#103532"/></linearGradient><mask id="pcbt-cut"><rect x="18" y="18" width="612" height="396" rx="8" fill="white"/>${mask}</mask></defs>
+    return `<defs><pattern id="pcbt-grid" width="36" height="36" x="-18" y="-18" patternUnits="userSpaceOnUse"><circle cx="18" cy="18" r="2.6" fill="#a9d5ca" opacity=".48"/></pattern><linearGradient id="pcbt-board" x2="1" y2="1"><stop stop-color="#164c47"/><stop offset="1" stop-color="#103532"/></linearGradient><mask id="pcbt-cut"><rect x="18" y="18" width="612" height="396" rx="8" fill="white"/>${mask}${ui.hard?circle(boss,72,'#000'):''}</mask></defs>
       <rect width="648" height="432" rx="17" fill="url(#pcbt-board)"/>
       ${s.pour?'<rect width="648" height="432" fill="#2879a5" opacity=".62" mask="url(#pcbt-cut)"/>':''}
       <rect x="2" y="2" width="644" height="428" rx="17" fill="url(#pcbt-grid)" stroke="#539287" stroke-width="3"/>
       <g font-family="Consolas, Microsoft YaHei, sans-serif">
       <text x="22" y="29" font-size="15" letter-spacing="2" fill="#a4cecc">HL / 03</text>
       <text x="626" y="412" font-size="16" fill="#afdeda" text-anchor="end">${s.pour?'B.Cu · GND':'18 × 12 mm'}</text>
+      ${ui.hard?`<g pointer-events="none">${circle(boss,72,'#a34835aa','stroke="#ffad73" stroke-width="2" stroke-dasharray="7 5"')}${circle(boss,32,'#101f30','stroke="#f7b798" stroke-width="4"')}<text x="288" y="187" fill="#ffe4cb" text-anchor="middle" font-size="17">M2</text></g>`:''}
       ${ghost}${tracks(features.filter(z=>z.l===1))}${tracks(features.filter(z=>!z.l))}
+      ${r.obstruction?line(r.obstruction.a,r.obstruction.b,'#ff5066',2*r.obstruction.r*36+10,'opacity=".85"'):''}
       ${bodies}${guides}${padsSvg}${vias}${pending}${alert}
       ${ui.draft.length?circle(ui.draft.at(-1),22,'none','stroke="white" stroke-width="3"'):''}
-      ${ui.via&&ui.net===2&&same(ui.draft[0],pads[4].xy)?circle([s.p.D1[0]-3,s.p.D1[1]+2],17,'#adeaff44','stroke="#bff3ff" stroke-width="3" stroke-dasharray="5 4"'):''}
+      ${!ui.hard&&ui.via&&ui.net===2&&same(ui.draft[0],pads[4].xy)?circle([s.p.D1[0]-3,s.p.D1[1]+2],17,'#adeaff44','stroke="#bff3ff" stroke-width="3" stroke-dasharray="5 4"'):''}
       <path class="pcbt-preview" stroke="#fff" stroke-width="4" opacity=".85" stroke-dasharray="7 6" fill="none"/>
       <circle class="pcbt-cursor" cx="${coord(ui.cursor[0])}" cy="${coord(ui.cursor[1])}" r="11" fill="#fff4" stroke="white" stroke-width="2"/></g>`
   }
 
   window.HWBoard = (root, api) => {
-    const saved=api.load()
+    const saved=api.load(),hard=!!api.hard
+    const review=s=>inspect(s,hard)
     let board=valid(saved)?saved:fresh(), demo=false, message='', history=[]
-    const ui={mode:inspect(board).placed?'wire':'place',part:'R1',net:null,draft:[],layer:0,via:false,cursor:[8,4]}
+    if(hard)board.audit=[0,1].map(i=>typeof board.audit?.[i]==='string'?board.audit[i].slice(0,15):'')
+    const ui={hard,mode:review(board).placed?'wire':'place',part:'R1',net:null,draft:[],layer:0,via:false,cursor:[8,4]}
     const cancel=()=>Object.assign(ui,{draft:[],layer:0,via:false,net:null})
     const setMessage=t=>{message=t;draw()}
     function commit(next){
+      if(hard)next={...next,audit:next.audit?[...next.audit]:['','']}
       if(!valid(next)){setMessage('请检查走线末端和换层位置。');return}
       history.push(board)
       if(history.length>40)history.shift()
       board=next
       cancel()
-      const report=inspect(board)
+      const report=review(board)
       ui.mode=report.placed?'wire':'place'
       api.save(board)
       message=report.checks[2]?'检查通过！电流经限流电阻、LED 和地平面回到电源。':''
@@ -192,6 +257,13 @@
     function hint(r,s){
       if(demo)return '参考方案中，红线连接电源、330 Ω 电阻与 LED，D1.K 经左侧过孔接到底层地铜。返回后保留自己的布线。'
       if(message)return message
+      if(hard){
+        if(ui.via)return '在空白格落孔。地线从 D1.K 起线，换到底层即结束。'
+        if(ui.net!==null)return '点击空白格增加拐点，或点目标焊盘结束。Esc 可取消当前线。'
+        if(ui.mode==='place')return '选择元件，再点目标格。坐标原点在板左上角，向右、向下为正，每格 1 mm。红圈内两层都禁布。'
+        if(r.grounded)return r.verified?'约束通过，请记录验收结果。':'布线已符合约束。用两段铜线的实际总长完成下方压降复核。'
+        return '选择同名焊盘起线。走线限水平、垂直、45° 斜线，单次转向不超过 45°。'
+      }
       if(ui.via)return ui.net===2?'在 D1.K 左侧 3 格的提示圈点一下，放置接地过孔。':'在空白格放下过孔，下一段将换到另一层。'
       if(ui.net!==null)return ui.net===2&&same(ui.draft[0],pins(s.p)[4].xy)?
         '点「过孔换层」，再点 D1.K 左侧 3 格处接到底层。':'点同名焊盘结束走线。点空白格加拐点，或用过孔切换铜层。'
@@ -203,28 +275,41 @@
       if(!s.pour)return '点「底层铺地」。蓝色铜面将接地过孔连到 J1 的接地通孔。'
       return r.checks[2]?'三项已达标。可以切换铺铜观察接地变化。':'请根据检查结果修改布线。'
     }
+    function paintVerification(report){
+      const step=root.querySelectorAll('.pcbt-step')[2]
+      step.classList.toggle('pcbt-ok',report.verified)
+      step.querySelector('strong').textContent=report.verified?'✓':'3'
+      root.querySelector('.pcbt-label b').textContent=report.checks.filter(Boolean).length+' / 3'
+    }
     function draw(){
-      const s=demo?reference():board, r=inspect(s), issue=r.conflict
+      const s=demo?reference():board, r=review(s), issue=r.conflict
       const focus=root.contains(document.activeElement)?document.activeElement.dataset.pb:null
       const btn=(id,title,active=false,blocked=false,extra='')=>`<button type="button" data-pb="${id}" class="${extra}" ${active?'aria-pressed="true"':''} ${blocked||demo&&id!=='demo'?'disabled':''}>${icons[id]?icon(icons[id]):''}${title}</button>`
       const err=issue?`${nets[issue.f.i].name} 与 ${nets[issue.g.i].name} ${issue.d<=0?'铜面相交':'净距只有 '+issue.d.toFixed(2)+' mm'}。请重布标红位置。`:s.pour&&r.near&&!r.hasPlane?'过孔与 J1.2 之间的地铜被隔断，请检查底层。':''
-      const milestones=[['布局','J1、D1 靠两侧，R1 与上排焊盘对齐。'],['信号走线','连通 3V3 和 LED，给异网铜留出 0.40 mm 间距。'],['地平面','D1.K 附近 3 mm 内打接地孔，铺地并连回 J1.2。']]
+      const milestones=hard?[
+        ['结构与布局','J1 中心 (2,7)，D1 中心 (15,7)。元件外框避开半径 2 mm 的安装区。两段信号飞线直距总和 ≤ 11.1 mm，差值 ≤ 1.1 mm。'],
+        ['顶层布线','3V3 和 LED 总长 ≤ 11.6 mm。仅用横、纵、45° 线段，转向 ≤ 45°。异网铜净距 ≥ 0.40 mm，铜边不得侵入红圈。'],
+        ['接地与压降','从 D1.K 引出 ≤ 2.3 mm，遵守同一转角规则，单孔接底层地铜，连通 J1.2。完成压降复核。']
+      ]:[['布局','J1、D1 靠两侧，R1 与上排焊盘对齐。'],['信号走线','连通 3V3 和 LED，给异网铜留出 0.40 mm 间距。'],['地平面','D1.K 附近 3 mm 内打接地孔，铺地并连回 J1.2。']]
       root.innerHTML=`<div class="pcbt">
-        <div class="pcbt-heading"><div><b>3.3 V 电源指示板</b><small>J1 输入 · R1 限流 330 Ω · D1 红灯</small></div>${btn('demo',demo?'返回我的设计':'查看参考方案',demo)}</div>
+        <div class="pcbt-heading"><div><b>3.3 V 电源指示板</b><small>J1 输入 · R1 限流 330 Ω · D1 红灯</small></div>${hard?'<span class="ws-tag">结构改版 · M2 安装孔</span>':btn('demo',demo?'返回我的设计':'查看参考方案',demo)}</div>
         <div class="pcbt-split">
-          <section class="pcbt-main" aria-label="双层板编辑区">
+          <div class="pcbt-stack"><section class="pcbt-main" aria-label="双层板编辑区">
             <div class="pcbt-bar">${btn('place','布局',ui.mode==='place')}${btn('wire','走线',ui.mode==='wire'&&!ui.via)}${btn('via','过孔换层',ui.via,!ui.draft.length)}${btn('fill','底层铺地',s.pour,!!ui.draft.length)}</div>
             <div class="pcbt-canvas">
               <svg data-pb="canvas" tabindex="0" viewBox="0 0 648 432" role="application" aria-label="PCB 网格，方向键移光标，回车确认，Esc 取消">${drawing(s,r,ui)}</svg>
               <div class="pcbt-legend"><span>顶层走线</span><span>底层铜</span><span>待连线</span><b>${demo?'只读参考':ui.layer?'底层 B.Cu':'顶层 F.Cu'}</b></div>
             </div>
+            ${hard?`<div class="pcbt-coords"><b data-coord>光标 (${ui.cursor})</b>${parts.map(k=>`<span>${k} (${s.p[k]})</span>`).join('')}</div>`:''}
             <div class="pcbt-guide" role="status">${hint(r,s)}</div>
             <div class="pcbt-controls">${(ui.mode==='place'?parts.map(k=>btn(k,k,k===ui.part)).join(''):btn('stop','取消走线',false,!ui.draft.length))}${btn('undo','撤销',false,!ui.draft.length&&!history.length)}${btn('clear','重置',false,!!ui.draft.length)}</div>
           </section>
+          ${hard?auditForm(s,r,api.esc):''}</div>
           <div class="pcbt-column">
             <section><div class="pcbt-label"><h3>设计检查</h3><b>${r.checks.filter(Boolean).length} / 3</b></div>
               ${milestones.map(([k,t],i)=>`<div class="pcbt-step ${r.checks[i]?'pcbt-ok':''}"><strong>${r.checks[i]?'✓':i+1}</strong><div><b>${k}</b><p>${t}</p></div></div>`).join('')}
-              <div class="pcbt-drc ${err?'pcbt-alert':''}" role="status">${err||'未发现异网铜间距冲突'}</div>
+              ${hard?`<div class="pcbt-readings"><span>飞线总和 / 差值<b>${r.sum.toFixed(2)} / ${r.skew.toFixed(2)} mm</b></span><span>信号铜长<b>${r.lengthCu.toFixed(3)} mm</b></span><span>接地引线<b>${length(s.w[2]).toFixed(3)} mm</b></span></div>`:''}
+              <div class="pcbt-drc ${err||r.warn?'pcbt-alert':''}" role="status">${err||r.warn||'未发现异网铜间距冲突'}</div>
               ${btn('check',demo?'参考方案预览':'检查并记录达标项',false,!!ui.draft.length,'pcbt-check')}
             </section>
             <section><div class="pcbt-label"><h3>网络表</h3><b>${r.connected.filter(Boolean).length} / 3 连通</b></div>
@@ -235,6 +320,15 @@
         <p>网格间距 1 mm。顶层为红色实线，底层为蓝色虚线。J1 为通孔，R1 和 D1 为顶层贴片。从 D1.K 切至底层时自动结束此线，底层地铜用 0.125 mm 网格近似判断连通。每个网络保留一条路径，最多 64 个点。</p>
         <p>这是简化的双层板练习。走线宽 0.36 mm，过孔和焊盘按直径 0.80、1.08 mm 的圆形铜面检查。实物还需根据封装与板厂工艺核对孔径、阻焊、板边间距并执行完整 DRC。</p></details>
       </div>`
+      if(hard){
+        root.querySelectorAll('[data-audit]').forEach((input,i)=>input.oninput=()=>{
+          board.audit[i]=input.value.trim().replace('。','.')
+          paintVerification(review(board))
+          root.querySelector('.pcbt-result').textContent=''
+          api.save(board)
+        })
+        root.querySelector('.pcbt-audit button').disabled=!r.grounded||!!ui.draft.length
+      }
       if(focus)root.querySelector(`[data-pb="${focus}"]`)?.focus({preventScroll:true})
     }
     function locate(q,raw=q){
@@ -248,7 +342,7 @@
         })
         if(hit&&hit!==ui.part){ui.part=hit;setMessage('已选中 '+hit+'，点击空白格移动。');return}
         if(pads.some(z=>z.part===ui.part&&board.w[z.i]))return setMessage('该元件已接线，移动前请先在网络表中拆线。')
-        if(ui.part==='R1'&&Math.abs(raw[0]-8)<2.8&&Math.abs(raw[1]-board.p.J1[1]+2)<.85&&board.p.R1[1]!==board.p.J1[1]-2)q=[8,board.p.J1[1]-2]
+        if(!hard&&ui.part==='R1'&&Math.abs(raw[0]-8)<2.8&&Math.abs(raw[1]-board.p.J1[1]+2)<.85&&board.p.R1[1]!==board.p.J1[1]-2)q=[8,board.p.J1[1]-2]
         const p={...board.p,[ui.part]:q}
         if(!fits(p))return setMessage('元件过于靠近板边或其他元件，请换一个格点。')
         return commit({...board,p})
@@ -281,12 +375,21 @@
     function action(id){
       message=''
       if(id==='demo'){
-        cancel();demo=!demo;ui.mode=demo||inspect(board).placed?'wire':'place'
+        if(hard)return
+        cancel();demo=!demo;ui.mode=demo||review(board).placed?'wire':'place'
       }else if(demo)return
-      else if(id==='check'){
-        const report=inspect(board)
+      else if(id==='check'||id==='audit'){
+        const report=review(board)
         report.checks.forEach((ok,i)=>{if(ok)api.complete(String(i+1))})
         const n=report.checks.filter(Boolean).length
+        if(hard&&report.grounded){
+          const result=root.querySelector('.pcbt-result')
+          result.innerHTML=report.verified?
+            `<p class="ws-ok">核算通过。方阻按温升修正，再乘总长与最小线宽之比，得 ${report.resistance.toFixed(3)} mΩ。电源取上限，灯压和限流电阻取下限，铜线共分得 ${report.drop.toFixed(2)} µV。</p>`:
+            '<p class="ws-warn">布线合格，计算待复核。请核对 50 °C 温升、线宽下限、方块数和回路电流，再检查毫欧到微伏的换算。</p>'
+          result.scrollIntoView({block:'nearest'})
+          paintVerification(report)
+        }
         api.toast(n===3?'指示板的三项检查全部通过。':`本次达标 ${n} / 3 项。请查看设计检查。`)
       }else if(id==='clear'){ui.part='R1';return commit(fresh())}
       else if(id==='undo'){
@@ -296,7 +399,7 @@
           if(!ui.draft.length)cancel()
           else {ui.layer=ui.draft.at(-1)[2];ui.via=false}
         }else if(history.length){
-          board=history.pop();api.save(board);ui.mode=inspect(board).placed?'wire':'place'
+          board=history.pop();api.save(board);ui.mode=review(board).placed?'wire':'place'
         }
       }else if(id==='fill')return commit({...board,pour:!board.pour})
       else if(id==='via')ui.via=!ui.via
@@ -319,6 +422,7 @@
     }
     const showCursor=(svg,q)=>{
       ui.cursor=q
+      if(hard)root.querySelector('[data-coord]').textContent=`光标 (${q})`
       const cursor=svg.querySelector('.pcbt-cursor')
       cursor.setAttribute('cx',coord(q[0]));cursor.setAttribute('cy',coord(q[1]))
       if(ui.draft.length)svg.querySelector('.pcbt-preview').setAttribute('d',path(ui.draft.at(-1),q))

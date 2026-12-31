@@ -14,6 +14,86 @@ const hints=[
  '点 R2 修改阻值。分压公式 V中 = 5 × R2 ÷ (R1 + R2)，两个电阻相等时电压平分。通电后点「测电压」，先点 R2 左端再点电源负极。',
  '每个支路承受相同的电压。1 kΩ 支路电流为 5 mA，剩下 10 mA 需要一个多大的电阻？用 R = 5 V ÷ 0.01 A 求值。'
 ]
+
+const stock=[1000,1200,1500,1800,2200,2700,3300,3900,4700,5600,6800,8200]
+const designs=[null,{
+ title:'LED 极限工况',
+ brief:'串联开关、红灯和一只限流电阻，闭合开关后提交。电源标称 5 V，波动 ±5%。开关闭合时，所有工况下灯电流均须在 6.0–9.0 mA，断开时须熄灭。',
+ specs:'限流电阻 ±5%，可选 330、360、390、430、470、510、560、620 Ω。灯的压降模型为 V₀ + I × 10 Ω，V₀ 在 1.85–2.15 V 内变化。画板只显示标称值，V₀ 取 2 V。',
+ hint:'分别组合电源、灯与电阻的极端偏差。算电阻发热时，电流和阻值必须属于同一种工况。',
+ fields:[['最小灯电流','mA',.02],['最大灯电流','mA',.02],['限流电阻最大功耗','mW',.1]],
+ initial:[5,'S',330,'D'],
+ evaluate(p,s){
+  const rs=p.find(a=>a?.t==='R')?.v
+  if(!taskCheck(1,p,s))return '请检查闭合后的串联电流，并确认断开开关能切断整个回路。提交时须保持闭合，电源设在标称值。'
+  if(![330,360,390,430,470,510,560,620].includes(rs))return '这只电阻不在可选料号内。'
+  const low=1000*(4.75-2.15)/(1.05*rs+10),high=1000*(5.25-1.85)/(.95*rs+10)
+  if(low<6||high>9)return '标称点能工作，极端组合却会超出电流窗口。请重新计算上下限。'
+  return {values:[low,high,high*high*.95*rs/1000],why:'最暗时取低电源、高 V₀ 和高阻值，最亮时反之。I = (Vs − V₀)/(R + 10 Ω)。所有候选阻值均高于 10 Ω，功耗 (Vs − V₀)²R/(R + 10 Ω)² 在电阻下限最大。'}
+ }
+},{
+ title:'ADC 带载分压',
+ brief:'将 9 V 电源分压到 ADC 输入。R1 为上臂，R2 为下臂，另加 R3 模拟 ADC 到地的 10 kΩ 精确负载。电源 ±2%，R1、R2 各 ±1%。在所有极限组合下，输入须为 2.90–3.11 V。',
+ specs:'断开 ADC 后，标称分压电流 ≤ 1 mA，分压器输出电阻 ≤ 2.50 kΩ。R1、R2 均从 '+stock.map(r=>r/1000).join('、')+' kΩ 中选择。按标称值带载提交。',
+ hint:'先用空载电流和输出电阻筛选料号。接入 ADC 后，下臂的等效电阻发生了变化。注意电压极值对应的偏差方向。',
+ fields:[['最低带载电压','V',.003],['最高带载电压','V',.003],['空载输出电阻（标称）','Ω',2]],
+ initial:[9,3300,3300],
+ evaluate(p,s){
+  const rs=p.flatMap((a,i)=>a?.t==='R'?[i]:[])
+  if(s.supply!==9||p.filter(Boolean).length!==4||rs.length!==3||p[rs[2]].v!==10000)return '请保留 9 V 电源、两只分压电阻和 R3 模拟负载。检查画板上的位号。'
+  const ends=rs.map(i=>s.group.slice(i*2,i*2+2))
+  const out=ends[0].find(n=>n!==s.plus&&n!==s.minus)
+  if(out==null||!ends[0].includes(s.plus)||!ends.slice(1).every(pair=>pair.includes(out)&&pair.includes(s.minus)))return '核对 R1 上端和 R2 下端的位置，以及 ADC 输入的回流路径。'
+  const [a,b]=rs.map(i=>p[i].v)
+  if(!stock.includes(a)||!stock.includes(b))return '请从库存中选取 R1 和 R2。'
+  const parallel=(x,y)=>x*y/(x+y)
+  const resistance=parallel(a,b)
+  if(9/(a+b)>.001||resistance>2500)return '空载时分压电流或输出电阻超标。请同时核对两项限制。'
+  const v=(vs,x,y)=>vs*parallel(y,10000)/(x+parallel(y,10000))
+  const low=v(9*.98,a*1.01,b*.99),high=v(9*1.02,a*.99,b*1.01)
+  if(low<2.9||high>3.11)return '带载后的极限电压超标。不要把输入负载忽略，也要考虑两个电阻的独立偏差。'
+  return {values:[low,high,resistance],why:'带载后下臂为 Rb = R2 ∥ R3，输入电压为 Vs × Rb/(R1 + Rb)。最低值出现在低电源、高 R1、低 R2，最高时反之。移去负载并将理想电压源置零，输出电阻为 R1 ∥ R2。'}
+ }
+},{
+ title:'电桥零点与漂移',
+ brief:'用 5 V 激励两条分压支路。自正极向下，左臂为 R1（1.5 kΩ）和可调 R2，右臂为 R3（1 kΩ）和传感器 R4（1.2 kΩ）。在中点 A（左）、B（右）之间跨接 2.2 kΩ 的 R5。将标称差压调至 0 ±0.5 mV。',
+ specs:'以平衡时的标称值提交。另算 R4 增大 5% 后，移去 R5 时的开路差压、桥的等效输出电阻及接回 R5 的带载差压。两次电压均取 VA − VB，保留符号。忽略其他误差。',
+ hint:'先把两条支路各自等效为电压源和内阻。桥的两个端点都会随跨接电阻的接入发生偏移。',
+ fields:[['漂移后开路差压','mV',.1],['漂移后输出电阻','Ω',2],['漂移后带载差压','mV',.1]],
+ initial:[5,1500,1500,1000,1200],
+ evaluate(p,s){
+  const rs=p.flatMap((a,i)=>a?.t==='R'?[i]:[])
+  const [r1,r2,r3,r4,r5]=rs.map(i=>p[i].v)
+  if(s.supply!==5||p.filter(Boolean).length!==6||rs.length!==5||r1!==1500||r3!==1000||r4!==1200||r5!==2200)return '核对电源、各电阻的位号和标称值。R4 应回到漂移前的状态。'
+  const ends=rs.map(i=>s.group.slice(i*2,i*2+2))
+  const mid=i=>ends[i].find(n=>n!==s.plus&&n!==s.minus)
+  const a=mid(0),b=mid(2)
+  if(a==null||b==null||a===b||![[s.plus,a],[a,s.minus],[s.plus,b],[b,s.minus],[a,b]].every((pair,i)=>pair.every(n=>ends[i].includes(n))))return '两个中点应独立，且只能经 R5 跨接。请检查两臂的上下顺序及电源回路。'
+  if(Math.abs(s.current[rs[4]]*r5)>.0005)return '电桥还未调平，测量两中点之间的差压后再调整 R2。'
+  const sensor=r4*1.05
+  const open=5000*(r2/(r1+r2)-sensor/(r3+sensor))
+  const resistance=r1*r2/(r1+r2)+r3*sensor/(r3+sensor)
+  return {values:[open,resistance,open*r5/(resistance+r5)],why:'平衡时两臂分压比相等。漂移后先求两臂的开路电位之差，再将电源置零，得 Rout = (R1 ∥ R2) + (R3 ∥ R4′)。接回 R5，差压变为开路值的 R5/(Rout + R5) 倍。'}
+ }
+}]
+function projectBoard(k){
+ if(!k)return preset(k)
+ const board=preset(0)
+ designs[k].initial.forEach((v,i)=>{
+  board.p[i]=i===0?{t:'V',v}:v==='S'?{t:'S',v:0}:v==='D'?{t:'D',v:2}:{t:'R',v}
+ })
+ return board
+}
+function review(project,p,s,entry){
+ if(!s)return {issue:'通电后再验收。画板按标称条件仿真，极限工况需要单独验算。'}
+ if(s.error||s.warn)return {issue:s.error||s.warn}
+ const check=project.evaluate(p,s)
+ if(typeof check==='string')return {issue:check}
+ const fail=project.fields.filter(([,,tolerance],i)=>!entry[i]?.trim()||!Number.isFinite(Number(entry[i]))||Math.abs(Number(entry[i])-check.values[i])>tolerance+1e-9)
+ if(fail.length)return {issue:'接线与选型合格。请复核'+fail.map(([label])=>'「'+label+'」').join('、')+'的数值和单位。'}
+ return {success:check.values.map((v,i)=>num(v,3)+' '+project.fields[i][1]).join(' · ')+'。'+check.why}
+}
+
 function preset(key){
  const p=Array(N).fill(null)
  let w=[]
@@ -181,7 +261,7 @@ function board({p,w},cols,s,sel,chosen,mode,probes,pending,labelling){
 window.hwInspectCircuit=state=>{
  const b=state?.boards?.[state?.key]
  if(!inside(state?.key,4)||!valid(b))return {lesson:31,text:'还没有接线记录。先去电路搭建台放置一只电阻或接上一段导线。'}
- const s=solve(b),start=tasks[state.key][0]+' · '
+ const s=solve(b),start=(state.hard&&state.key?designs[state.key].title:tasks[state.key][0])+' · '
  if(s.error)return {lesson:31,text:start+s.error}
  const readings=b.p.map((part,i)=>part&&['R','D'].includes(part.t)?names(b.p)[i]+' '+amps(s.current[i]):'').filter(Boolean)
  const zero=s.total<1e-8
@@ -192,8 +272,16 @@ window.hwInspectCircuit=state=>{
  return {lesson,text:start+s.supply+' V 电源，合计 '+amps(s.total)+'。'+(readings.length?readings.join('，')+'。':'')+tip}
 }
 window.HWCircuit=(root,api)=>{
- const old=api.load()
- const state={key:inside(old?.key,4)?old.key:1,boards:tasks.map((_,k)=>valid(old?.boards?.[k])?copy(old.boards[k]):preset(k)),done:[1,2,3].filter(k=>api.marks().includes(String(k))||(Array.isArray(old?.done)&&old.done.includes(k)))}
+ const old=api.load(),hard=!!api.hard
+ const setup=hard?projectBoard:preset
+ const title=k=>hard&&k?designs[k].title:tasks[k][0]
+ const clean=v=>typeof v==='string'&&v.length<=18&&/^[+−－-]?(?:\d+\.?\d*|\.\d+)$/.test(v)?v.replace(/[−－]/g,'-'):''
+ let report=null
+ const state={key:inside(old?.key,4)?old.key:1,boards:tasks.map((_,k)=>valid(old?.boards?.[k])?copy(old.boards[k]):setup(k)),done:[1,2,3].filter(k=>api.marks().includes(String(k))||(Array.isArray(old?.done)&&old.done.includes(k)))}
+ if(hard){
+  state.hard=true
+  state.entries=designs.map((job,k)=>job?job.fields.map((_,i)=>clean(old?.entries?.[k]?.[i])):[])
+ }
  let sel=null,chosen=null,mode='',probes=[],pending=null,power=false,hint=false
  const undo=tasks.map(()=>[])
  const get=()=>state.boards[state.key]
@@ -207,33 +295,35 @@ window.HWCircuit=(root,api)=>{
  function modify(fn,next=null){
   const stack=undo[state.key]
   stack.push(copy(get()));if(stack.length>24)stack.shift()
-  fn();clear();sel=next
+  fn();clear();sel=next;report=null
   api.save(copy(state))
  }
  function draw(){
   const k=state.key,{p,w}=get()
   const s=power?solve(get()):null
-  const passed=s&&taskCheck(k,p,s)
+  const job=hard&&designs[k]
+  const reading=v=>job&&v!=null?(Math.abs(v)<.1?num(v*1000,2)+' mV':num(v,4)+' V'):volts(v)
+  const passed=job?!!report?.success:s&&taskCheck(k,p,s)
   if(passed&&!state.done.includes(k)){
-   state.done.push(k);api.save(copy(state));api.complete(String(k));api.toast('已完成「'+tasks[k][0]+'」')
+   state.done.push(k);api.save(copy(state));api.complete(String(k));api.toast('已完成「'+title(k)+'」')
   }
-  let status=s?.error||s?.warn||(!power?'点击「通电」查看读数。':passed?'当前电路达标！可以换个阻值继续观察。':!s.total?'检查开关与回线，有没有形成完整通路？':k?'已有电流，继续调整到目标读数。':'通电中。点器件查看电压或测量两点间电压。')
+  let status=s?.error||s?.warn||(!power?'点击「通电」查看读数。':job?(passed?'通过本轮验收。':'当前为标称读数，完成下方三项验算后提交。'):passed?'当前电路达标！可以换个阻值继续观察。':!s.total?'检查开关与回线，有没有形成完整通路？':k?'已有电流，继续调整到目标读数。':'通电中。点器件查看电压或测量两点间电压。')
   const part=p[sel]
-  const pick=mode==='measure'?(probes.length===0?'点第一个端子放红表笔，再点第二个端子放黑表笔。':probes.length===1?`红表笔在 ${label(probes[0])}，请选择黑表笔位置。`:`${label(probes[0])} − ${label(probes[1])} = ${volts(delta(...probes,s))}，再点端子重新测量。`):pending!=null?`${label(pending)} 已选中，再点另一端接线。`:mode==='move'?'点任意空位移动，导线跟随器件。':LABEL[mode]?`点下方空位放入${LABEL[mode]}。`:sel!=null&&!part?'已选空位，点上方器件放入。':'点金色端子接线，点器件调参数，点导线可拆除。'
+  const pick=mode==='measure'?(probes.length===0?'点第一个端子放红表笔，再点第二个端子放黑表笔。':probes.length===1?`红表笔在 ${label(probes[0])}，请选择黑表笔位置。`:`${label(probes[0])} − ${label(probes[1])} = ${reading(delta(...probes,s))}，再点端子重新测量。`):pending!=null?`${label(pending)} 已选中，再点另一端接线。`:mode==='move'?'点任意空位移动，导线跟随器件。':LABEL[mode]?`点下方空位放入${LABEL[mode]}。`:sel!=null&&!part?'已选空位，点上方器件放入。':'点金色端子接线，点器件调参数，点导线可拆除。'
   let panel=''
   if(part){
    const a=part,t=a.t,i=sel*2,d=delta(i,i+1,s),c=s?.current?.[sel]
    panel=`<h3>${names(p)[sel]} · ${LABEL[t]}</h3>
     ${t==='V'||t==='R'?`<label>${t==='V'?'电压（1–12 V）':'电阻（1–1 000 000 Ω）'}<input type="number" min="1" max="${t==='R'?1000000:12}" step="${t==='R'?1:.1}" value="${a.v}" data-hc-value></label>
     <div class="hc-row">${button('apply','应用数值',true)}${(t==='V'?[3.3,5,9]:[330,500,1000,4700]).map(n=>button('set:'+n,t==='V'?n+' V':ohms(n))).join('')}</div>`:t==='S'?button('part:'+sel,t==='S'&&a.v?'断开开关':'闭合开关'):'<p>左正右负。正向压降按 2 V 加动态压降估算。</p>'}
-    <dl><dt>左端对右端</dt><dd>${volts(d)}</dd><dt>${t==='V'?'输出电流':'电流大小'}</dt><dd>${c==null?'—':amps(Math.abs(c))}</dd><dt>${t==='V'?'输出功率':'耗散功率'}</dt><dd>${d!=null&&c!=null?num(Math.abs(d*c)*1000)+' mW':'—'}</dd></dl>
+    <dl><dt>左端对右端</dt><dd>${reading(d)}</dd><dt>${t==='V'?'输出电流':'电流大小'}</dt><dd>${c==null?'—':amps(Math.abs(c))}</dd><dt>${t==='V'?'输出功率':'耗散功率'}</dt><dd>${d!=null&&c!=null?num(Math.abs(d*c)*1000)+' mW':'—'}</dd></dl>
     <div class="hc-row">${button('move','移动',mode==='move')}${button('delete','移除器件')}</div>`
   }else if(chosen!=null){
    panel=`<h3>导线 ${chosen+1}</h3><p>${w[chosen].map(label).join(' ↔ ')}</p>${button('cut:'+chosen,'拆除这根导线')}`
   }else panel=`<h3>看懂这块板</h3><p>左正右负，电流从电源正极流出。点开关切换通断。导线交叉处不相连，分支请共用金色端子。</p><p>选中器件可移动或移除，也可以调整电源电压与电阻阻值。</p>`
   root.innerHTML=`<div class="hc-shell">
-   <div class="hc-row hc-tabs">${[1,2,3,0].map(j=>button('task:'+j,(state.done.includes(j)?'✓ ':j?'0'+j+' ':'')+tasks[j][0],j===k)).join('')}</div>
-   <div class="hc-goal"><strong>${tasks[k][1]}</strong>${button('hint',hint?'收起提示':'查看提示')}</div>${hint?`<p class="hc-tip">${hints[k]}</p>`:''}
+   <div class="hc-row hc-tabs">${[1,2,3,0].map(j=>button('task:'+j,(state.done.includes(j)?'✓ ':j?'0'+j+' ':'')+title(j),j===k)).join('')}</div>
+   <div class="hc-goal"><div><strong>${job?job.brief:tasks[k][1]}</strong>${job?`<p>${job.specs}</p>`:''}</div>${button('hint',hint?'收起提示':'查看提示')}</div>${hint?`<p class="hc-tip">${job?job.hint:hints[k]}</p>`:''}
    <div class="hc-grid"><div class="hc-main">
     <div class="hc-row hc-palette">${Object.entries(LABEL).map(([t,title])=>button('add:'+t,'＋ '+title,mode===t)).join('')}${button('undo','撤销')}${button('reset',k?'重置练习':'清空画板')}</div>
     <div class="hc-bar"><div class="hc-row">${button('power',power?'断电':'通电',power)}${button('meter','测电压',mode==='measure')}${mode||pending!=null?button('cancel','取消'):''}</div><strong>总电流　${amps(s?.total)}</strong></div>
@@ -244,22 +334,29 @@ window.HWCircuit=(root,api)=>{
     <h4>已接导线 · ${w.length}</h4>
     <div class="hc-list">${w.map(([a,b],j)=>button('line:'+j,`${j+1}　${label(a)} ↔ ${label(b)}`,chosen===j)).join('')||'点两枚端子接线'}</div>
    </aside></div>
+   ${job?`<section class="hc-audit">
+    <h3>设计验收</h3>
+    <div class="hc-calc">${job.fields.map(([label,unit,tol],i)=>`<label>${label} · ${unit}<input type="text" inputmode="text" autocomplete="off" maxlength="18" data-hc-answer="${i}" placeholder="允许 ±${tol} ${unit}" value="${clean(state.entries[k][i])}"></label>`).join('')}</div>
+    ${button('audit','检查接线与计算',true)}
+    <p class="hc-note ${report?.success?'hc-pass':'hc-warning'}" role="status" ${report?'':'hidden'}>${report?.issue||(report?'验收通过。'+report.success:'')}</p>
+   </section>`:''}
    <details><summary>仿真范围与读数说明</summary>本板仅模拟单电源直流稳态，最多 12 个器件、36 条导线。导线及闭合开关视为理想连接，不单算开关电流。红灯导通后按 2 V 串联 10 Ω 模拟，不含击穿、温升或烧毁。横线表示未通电、悬空或无读数。20 mA、0.25 W、150 mA 分别是练习用的灯、电阻和电源警戒值。通电修改仅用于屏幕模拟，实物改线前须断电。</details>
   </div>`
  }
  function handle(target){
   const [action,id]=target.dataset.hc.split(':'),n=Number(id),{p,w}=get()
+  if(action==='audit'&&hard&&state.key)report=review(designs[state.key],p,power?solve(get()):null,state.entries[state.key])
   if(action==='task'){
-   state.key=n;clear();hint=false;power=false;api.save(copy(state))
+   state.key=n;report=null;clear();hint=false;power=false;api.save(copy(state))
   }else if(action==='hint')hint=!hint
   else if(action==='cancel')clear()
-  else if(action==='power'){power=!power;mode='';pending=null;probes=[]}
-  else if(action==='meter'){const on=mode==='measure';clear();if(!on){mode='measure';power=true}}
-  else if(action==='reset'){modify(()=>state.boards[state.key]=preset(state.key));power=false}
+  else if(action==='power'){power=!power;report=null;mode='';pending=null;probes=[]}
+  else if(action==='meter'){const on=mode==='measure';if(!power)report=null;clear();if(!on){mode='measure';power=true}}
+  else if(action==='reset'){modify(()=>state.boards[state.key]=setup(state.key));power=false}
   else if(action==='undo'){
    const last=undo[state.key].pop()
    if(!last)return api.toast('还没有可撤销的操作')
-   state.boards[state.key]=last;clear();api.save(copy(state))
+   state.boards[state.key]=last;report=null;clear();api.save(copy(state))
   }else if(action==='add'){
    if(id==='V'&&p.some(a=>a?.t==='V'))return api.toast('画板只支持一只电源，请选择原电源修改电压')
    if(sel!=null&&!p[sel])place(sel,id)
@@ -299,8 +396,19 @@ window.HWCircuit=(root,api)=>{
   focus?.focus({preventScroll:true})
   function place(i,t){modify(()=>{p[i]={t,v:{V:5,R:330,D:2,S:0}[t]}},i)}
  }
+ root.oninput=e=>{
+  const el=e.target
+  if(!hard||!el.hasAttribute('data-hc-answer'))return
+  report=null
+  root.querySelector('.hc-audit p').hidden=true
+  const note=root.querySelector('.hc-main .hc-pass')
+  if(note){note.textContent='请重新提交验收。';note.classList.remove('hc-pass')}
+  state.entries[state.key][+el.dataset.hcAnswer]=clean(el.value.trim().replace('。','.'))
+  api.save(copy(state))
+ }
  root.onclick=e=>{const hit=e.target.closest('[data-hc]');if(hit&&root.contains(hit))handle(hit)}
  root.onkeydown=e=>{
+  if(e.key==='Enter'&&e.target.hasAttribute('data-hc-answer')&&!e.isComposing){e.preventDefault();handle(root.querySelector('[data-hc="audit"]'));return}
   if(e.key==='Escape'){clear();draw();return}
   if(e.key==='Enter'&&e.target.hasAttribute('data-hc-value')){e.preventDefault();handle(root.querySelector('[data-hc="apply"]'))}
   if((e.key==='Enter'||e.key===' ')&&e.target.matches('g[data-hc]')){e.preventDefault();handle(e.target)}

@@ -1,7 +1,7 @@
 // Instrument bench, ideal source → RC. Time in μs and voltage in volts.
 ;(()=>{
 'use strict'
-const tau=100, waves=['正弦波','方波','三角波'], nodes=['GND','IN','OUT']
+const waves=['正弦波','方波','三角波'], nodes=['GND','IN','OUT']
 const ranges={
   wave:[0,1,2], freq:[100,250,500,1000,1592,2000,5000,10000], pp:[.5,1,1.5,2,3,4],
   bias:[-1,-.5,0,.5,1,1.5,2], time:[10,20,50,100,200,500,1000,2000],
@@ -17,7 +17,7 @@ const list=(n,cb)=>Array.from({length:n},(_,i)=>cb(i)).join('')
 // Capacitive and resistive AC voltages are orthogonal over a period.
 // Exact periodic steady-state response, solved separately per half cycle.
 function model(s) {
-  const A=s.pp/2,T=1e6/s.freq,H=T/2,w=2*Math.PI*tau/T
+  const tau=s.cap||100,A=s.pp/2,T=1e6/s.freq,H=T/2,w=2*Math.PI*tau/T
   const d=Math.exp(-H/tau),k=Math.tanh(H/(2*tau)),r=2*tau*k/H
   const slope=2*A/H
   let outPeak,vin,rmsR,acAt
@@ -105,14 +105,14 @@ function trace(s,m){
 }
 function diagram(s){
   const pin=[[192,105],[64,44],[247,44]],p=pin[s.red],q=pin[s.black]
-  return `<svg viewBox="0 0 344 145" role="img" aria-label="输入 IN 经一千欧电阻接到 OUT，OUT 经一百纳法电容接地，红笔接 ${nodes[s.red]}，黑笔接 ${nodes[s.black]}">
+  return `<svg viewBox="0 0 344 145" role="img" aria-label="输入 IN 经一千欧电阻接到 OUT，OUT 经${s.cap?'未知':'一百纳法'}电容接地，红笔接 ${nodes[s.red]}，黑笔接 ${nodes[s.black]}">
     <g stroke="#426386" stroke-width="2.5" fill="none" stroke-linejoin="round">
      <path d="M30 56V44H122v-7h64v7h108v26M122 44v7h64v-7 M278 70h32M278 78h32M294 78v27H30V92M192 105v10m-13 0h26m-22 6h18m-14 6h10"/>
      <circle cx="30" cy="74" r="18"/><path d="${pathIcons[s.wave]}" transform="translate(14 64) scale(.83 1) translate(3 0)"/>
     </g>
     <g text-anchor="middle" font-size="15" font-weight="600">
      <text x="64" y="22" fill="#995907">IN</text><text x="247" y="22" fill="#006d65">OUT</text>
-     <text x="154" y="22">1 kΩ</text><text x="239" y="85">100 nF</text><text x="238" y="127">GND</text>
+     <text x="154" y="22">1 kΩ</text><text x="239" y="85">${s.cap?'C = ?':'100 nF'}</text><text x="238" y="127">GND</text>
     </g>
     ${pin.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="#fff" stroke="#193458" stroke-width="2.5"/>`).join('')}
     ${[p,q].map(([x,y],i)=>`<path d="M${i?314:30} 140 Q${i?214:124} 140 ${x+(i?17:-17)} ${y+18} L${x} ${y}" stroke="${i?'#14243d':'#dd4242'}" stroke-width="3" fill="none"/>
@@ -136,23 +136,150 @@ const lessons=[
 ]
 const sel=(key,title,fmt)=>`<label>${title}<select data-v="${key}">${ranges[key].map(k=>`<option value="${k}">${fmt(k)}</option>`).join('')}</select></label>`
 const volts=n=>n+' V'
+
+const unknownCaps=[68,82,120,150]
+const protocols=[null,{
+ title:'方波瞬态',
+ ask:'用下降沿在输入中点触发。采集 OUT 对地直流值和电阻两端交流有效值。由稳态波形求下降沿后 100 μs 的 OUT 电压、从该下降沿到 OUT 首次降至 0.8 V 所需的时间，以及电阻的周期平均功耗。',
+ preset:{wave:1,pp:3,bias:1.5,freq:2000,time:50,volt:.5,trig:0,red:1},
+ hint:'每个半周期只有有限的充放电时间。先从稳态峰峰值和直流分量恢复下降沿起点。电阻平均压降为零，但仍然发热。',
+ fields:[['100 μs 后输出','V',.005],['下降沿到阈值','μs',.5],['平均功耗','mW',.005]],
+ required:['dc','ac'],
+ key(s){return !s.ac&&s.red===2&&!s.black?'dc':acrossR(s)?'ac':''},
+ values(m){
+  const start=1.5+m.outPeak
+  return [start*Math.exp(-1),100*Math.log(start/.8),m.ac**2]
+ },
+ why:'下降沿时的电容电压为直流值加上半个输出峰峰值，随后按 exp(−t/RC) 衰减到低电平。阈值时间为 RC × ln(V起始/0.8 V)。电阻上的平均功耗由其交流有效值平方除以电阻得到。'
+},{
+ title:'未知电容反演',
+ ask:'板上电容丝印缺失，R 已校准为 1 kΩ。用上升沿在输入中点触发，分别在 1 kHz 和 5 kHz 采集 OUT 对地交流有效值。用两点交叉验证 C，求 −3 dB 频率及 5 kHz 下 OUT 相对 IN 的正时间滞后。',
+ preset:{wave:0,pp:2,bias:.5,freq:250,time:500,volt:.5,trig:0,red:1},
+ hint:'同一电容在两个频点的幅度衰减不同。将幅值比转换成 ωRC，检查两次反推的时间常数是否接近，再从相角换算时间。',
+ fields:[['实装电容','nF',1],['截止频率','Hz',8],['5 kHz 滞后','μs',.3]],
+ required:[1000,5000],
+ key(s){return s.ac&&s.red===2&&!s.black&&this.required.includes(s.freq)?s.freq:''},
+ values(m,tau){return [tau,1e6/(2*Math.PI*tau),Math.atan(2*Math.PI*.005*tau)/(2*Math.PI*.005)]},
+ why:'正弦下幅值比 g = Uout,rms / Uin,rms，ωRC = √(1/g² − 1)。两次反算的 C 应在读数精度内接近。截止频率为 1/(2πRC)，时间滞后是 arctan(ωRC)/ω，角度用弧度。'
+},{
+ title:'带宽与功耗边界',
+ ask:'在可调频率中选出保证增益 ≥ 80%、电阻平均功耗 ≤ 0.40 mW 的最高档。R 为 1 kΩ ±5%，C 为 100 nF ±10%。用上升沿在输入中点触发，采集该档和紧邻更高档的电阻交流有效值。仪器按标称值显示，另算所选档在公差范围内的最低增益与最大功耗。',
+ preset:{wave:0,pp:3,bias:1.5,freq:250,time:200,volt:.5,trig:0,red:2},
+ hint:'用相量求电阻上的交流压降。功耗随频率单调增加，随电阻却未必单调。检查 R 等于容抗时的极值是否落在公差区间内。',
+ fields:[['最高合格档','Hz',0],['该档最低增益','%',.1],['该档最大功耗','mW',.002]],
+ required:[1000,1592],
+ key(s){return acrossR(s)?s.freq:''},
+ values(){
+  const x=2*Math.PI*.001*1.05*110
+  return [1000,100/Math.hypot(1,x),1.125*x*x/(1+x*x)/1.05]
+ },
+ why:'最低增益出现在 R、C 均取上限时，为 1/√(1 + (ωRC)²)。平均功耗为 Uin,ac²R/(R² + Xc²)，随 C 增大而增大。1 kHz 时最小容抗仍大于 R 上限，最大功耗也在 R、C 上限。下一档 1592 Hz 在标称值下已不达标。'
+}]
+function acrossR(s){return !!s.ac&&s.red+s.black===3}
+function samples(protocol,key,cap){
+ const s={...initial,...protocol.preset,cap}
+ if(key==='dc')Object.assign(s,{red:2,black:0,ac:0})
+ else if(key==='ac'||protocol===protocols[3])Object.assign(s,{red:1,black:2})
+ else Object.assign(s,{red:2,black:0})
+ if(typeof key==='number')s.freq=key
+ return model(s)
+}
+function auditLog(old){
+ return protocols.map((t,i)=>{
+  if(!t)return null
+  const previous=old.logs?.[i]
+  const keys=i===3?ranges.freq:t.required
+  const captures=keys.filter(key=>Array.isArray(previous?.captures)&&previous.captures.includes(key))
+  const entries=t.fields.map((_,j)=>{
+   const v=previous?.entries?.[j]
+   return typeof v==='string'?v.slice(0,18):''
+  })
+  return {entries,captures}
+ })
+}
+function readings(s,records){
+ const t=protocols[s.task],log=records[s.task]
+ return log.captures.map(key=>{
+  const m=samples(t,key,s.cap)
+  const title=typeof key==='number'?key+' Hz · '+(s.task===2?'OUT':'R'):key==='dc'?'OUT · DC':'R · AC'
+  return `<span>${title}　<b>${fixed(m.read)} V</b></span>`
+ }).join('')||'尚未采集数据'
+}
+function attachAudit(root,get,logs,save,pass){
+ const query=key=>root.querySelector('.hvb-'+key),result=query('result'),bottom=query('bottom')
+ function status(msg,issue=true,output=result){
+  result.textContent=bottom.textContent=''
+  output.classList.toggle('hvb-bad',issue)
+  output.textContent=msg
+ }
+ function draw(){
+  const s=get(),job=protocols[s.task]
+  bottom.textContent=''
+  query('audit').hidden=!job
+  query('require').hidden=!job
+  query('auto').hidden=!!job
+  if(!job)return
+  query('ask').textContent=job.ask
+  query('tip p').textContent=job.hint
+  query('history').innerHTML=readings(s,logs)
+  query('calc').innerHTML=job.fields.map(([name,unit,tolerance])=>`<label>${name} · ${unit}<input type="text" inputmode="decimal" autocomplete="off" maxlength="18" placeholder="${tolerance?'允许 ±'+tolerance+' '+unit:'填写档位数值'}"></label>`).join('')
+  query('calc').querySelectorAll('input').forEach((field,i)=>{
+   field.value=logs[s.task].entries[i]
+   field.oninput=()=>{logs[s.task].entries[i]=field.value;bottom.textContent=result.textContent='';save()}
+   field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();check()}}
+  })
+ }
+ query('capture button').onclick=()=>{
+  const s=get(),job=protocols[s.task],m=model(s)
+  if(!job)return
+  if(!m.locked||s.trig!==s.bias||s.edge!==Number(s.task===1))return status('触发条件不满足。请核对 CH1 的触发边沿与输入中点电压。')
+  if(m.clipped||m.cycles<2||m.cycles>5||s.pp<2*s.volt)return status('波形须完整入屏，同时横向显示 2–5 周期、输入峰峰值不少于 2 格。')
+  const key=job.key(s),log=logs[s.task]
+  if(!key)return status('采集位置、万用表档位或频率不符，请核对任务中的测量条件。')
+  if(!log.captures.includes(key)){log.captures.push(key);save()}
+  query('history').innerHTML=readings(s,logs)
+  status('读数已记录。调整频率或测点可以继续采集。',false)
+ }
+ function check(){
+  const reply=(msg,issue=true)=>status(msg,issue,bottom)
+  const s=get(),t=protocols[s.task],log=logs[s.task]
+  if(!t)return
+  if(log.captures.length<2)return reply('先用仪器采集两组符合条件的读数。')
+  if(!t.required.every(key=>log.captures.includes(key)))return reply('采集记录尚未覆盖合格频率的上边界及紧邻更高档。请复核两个约束。')
+  const values=t.values(samples(t,t.required[1],s.cap),s.cap)
+  const wrong=t.fields.filter(([,,tol],i)=>{
+   const raw=log.entries[i].trim().replace('。','.')
+   return !/^\+?(?:\d+\.?\d*|\.\d+)$/.test(raw)||Math.abs(+raw-values[i])>tol+1e-9
+  })
+  if(wrong.length)return reply('采集合格，请复核'+wrong.map(([label])=>'「'+label+'」').join('、')+'的计算与单位。')
+  reply('验收通过。'+values.map((v,i)=>+fixed(v)+' '+t.fields[i][1]).join(' · ')+'。'+t.why,false)
+  pass(String(s.task))
+ }
+ query('submit').onclick=check
+ return draw
+}
+
 function mount(root,api){
   const old=api.load()||{}
-  let s={...initial}
+  const hard=!!api.hard,logs=hard?auditLog(old):null
+  const cap=hard&&(unknownCaps.includes(old.unknown)?old.unknown:unknownCaps[Math.floor(Math.random()*unknownCaps.length)])
+  const preset=i=>({...initial,...(hard&&i?protocols[i].preset:lessons[i][3]),task:i,...(hard&&i===2?{cap}:{})})
+  let s=preset(hard?1:0)
   for(const [k,values] of Object.entries(ranges)) if(values.includes(old[k]))s[k]=old[k]
-  function locked(k){return !!s.task&&(['wave','pp','bias'].includes(k)||(s.task!==3&&k==='freq'))}
+  function locked(k){return !!s.task&&(['wave','pp','bias'].includes(k)||((hard?s.task===1:s.task!==3)&&k==='freq'))}
   if(s.task){
-    const preset={...initial,...lessons[s.task][3]}
-    for(const k of Object.keys(s))if(locked(k))s[k]=preset[k]
+    const params=preset(s.task)
+    for(const k of Object.keys(s))if(locked(k))s[k]=params[k]
+    if(hard&&s.task===2)s.cap=cap
   }
   const done=['1','2','3'].filter(n=>api.marks().includes(n)||(Array.isArray(old.done)&&old.done.includes(n)))
-  const save=()=>api.save({...s,done:[...done]})
+  const save=()=>api.save({...s,done:[...done],...(hard?{unknown:cap,logs:structuredClone(logs)}:{})})
   root.innerHTML=`<div class="hvb">
    <div class="hvb-tabs">${list(4,i=>`<button type="button" data-pick="${i}"></button>`)}</div>
    <div class="hvb-task"><div><p class="hvb-ask"></p><details class="hvb-tip"><summary>查看提示</summary><p></p></details></div>
     <div class="hvb-entry"><label><input type="text" aria-label="测量结果" placeholder="填入读数" maxlength="16" autocomplete="off"><span></span></label>
     <button type="button" class="hvb-check">核对测量</button></div>
-    <p class="hvb-result" role="status"></p></div>
+    ${hard?'<p class="hvb-require">采集时横向显示 2–5 周期，输入峰峰值至少占 2 格且波形完整入屏。调整仪器后，在下方测量报告处采集读数。</p>':'<p class="hvb-result" role="status"></p>'}</div>
    <div class="hvb-grid">
     <div class="hvb-dso">
      <div class="hvb-row"><h3>双通道示波器</h3><span class="hvb-state"></span></div>
@@ -182,24 +309,33 @@ function mount(root,api){
      </div>
     </div>
    </div>
+   ${hard?`<section class="hvb-panel hvb-audit"><h3>测量报告</h3>
+     <div class="hvb-capture">
+      <div class="hvb-row"><div class="hvb-history"></div><button type="button">采集当前读数</button></div>
+      <p class="hvb-result" role="status"></p>
+     </div>
+     <div class="hvb-calc"></div><button type="button" class="hvb-submit">提交验算</button>
+     <p class="hvb-bottom" role="status"></p>
+    </section>`:''}
    <div class="hvb-row hvb-end"><span class="hvb-progress"></span><button type="button" class="hvb-reset">重置当前仪器</button></div>
    <details class="hvb-info"><summary>如何读图？这个模型能测什么？</summary>
     <p>横向 10 格，纵向 8 格。两路都以 GND 为参考，采用直流耦合。蓝色虚线是 CH1 触发电平，零时刻是触发点。未触发时以固定相位预览。屏外部分会被裁去，峰峰值仍按整周期计算。</p>
     <p>万用表直流档显示红笔减黑笔的平均电压，交流档显示去掉直流后的真有效值。两笔接在 IN 与 OUT 上时测到电阻两端的电压。方波、三角波和正弦波的峰峰值相同，有效值也可能不同。</p>
-    <p>使用理想信号源与 1 kΩ、100 nF 的一阶低通电路，时间常数为 100 μs。按周期稳态求解，方波占空比 50%。忽略探头负载、带宽、噪声和采样误差。图中的读数用于教学，实物需另行测量。</p>
+    <p>使用理想信号源与 1 kΩ、100 nF 的一阶低通电路，时间常数为 100 μs${hard?'（未知电容任务除外，该任务需实测）':''}。按周期稳态求解，方波占空比 50%。忽略探头负载、带宽、噪声和采样误差。图中的读数用于教学，实物需另行测量。</p>
    </details>
   </div>`
-  attach(root,api,()=>s,v=>s=v,done,save,locked)
+  attach(root,api,()=>s,v=>s=v,done,save,locked,preset,logs)
 }
-function attach(root,api,get,set,done,save,locked){
+function attach(root,api,get,set,done,save,locked,preset,logs){
   const $=q=>root.querySelector('.hvb-'+q)
   const all=q=>Array.from(root.querySelectorAll(q))
   const picks=all('[data-pick]'),waveButtons=all('[data-wave]'),selectors=all('select[data-v]')
   const input=$('entry input'),result=$('result')
+  const audit=logs?attachAudit(root,get,logs,save,pass):null
   function tabs(){
     picks.forEach((b,i)=>{
       b.setAttribute('aria-pressed',get().task===i)
-      b.textContent=(i?(done.includes(String(i))?'✓ ':`0${i} `):'')+lessons[i][0]
+      b.textContent=(i?(done.includes(String(i))?'✓ ':`0${i} `):'')+(logs&&i?protocols[i].title:lessons[i][0])
     })
     $('progress').textContent=`测量任务已完成 ${done.length} / 3 项`
   }
@@ -215,7 +351,7 @@ function attach(root,api,get,set,done,save,locked){
       b.setAttribute('aria-pressed',s.wave===i)
       b.disabled=locked('wave')
     })
-    $('source').textContent=s.task===3?'仅频率可调':s.task?'任务已固定信号源':'输出至 IN'
+    $('source').textContent=s.task&&!locked('freq')?'仅频率可调':s.task?'任务已固定信号源':'输出至 IN'
     $('state').textContent=m.locked?'● 触发锁定':'○ 未触发'
     $('state').classList.toggle('hvb-warn',!m.locked)
     $('wave').innerHTML=trace(s,m)
@@ -235,15 +371,17 @@ function attach(root,api,get,set,done,save,locked){
     const s=get(),item=lessons[s.task]
     tabs()
     $('ask').textContent=item[1]
-    $('entry').hidden=$('tip').hidden=!s.task
+    $('entry').hidden=!!audit||!s.task
+    $('tip').hidden=!s.task
     $('tip').open=false
     $('entry span').textContent=item[2]||''
     $('tip p').textContent=item[4]||''
     input.value=''
+    audit?.()
     update()
   }
   function select(i){
-    set({...initial,...(lessons[i][3]||{}),task:i})
+    set(preset(i))
     refresh()
     save()
   }
@@ -258,13 +396,16 @@ function attach(root,api,get,set,done,save,locked){
   }
   function check(){
     const s=get(),t=lessons[s.task],id=String(s.task)
-    if(!s.task)return
+    if(!s.task||audit)return
     const answer=input.value.trim().replace(/[−－]/g,'-').replace('。','.')
     const reason=t[5](s,model(s))||(!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(answer)?'填入测量值，只需输入数字与正负号。':
       Math.abs(+answer-t[6])>(s.task===1?5:.005)?'档位正确，再核对读数、单位与正负号。':'')
     result.classList.toggle('hvb-bad',!!reason)
     result.textContent=reason||'测量通过。'+t[7]
-    if(!reason&&!done.includes(id)){
+    if(!reason)pass(id)
+  }
+  function pass(id){
+    if(!done.includes(id)){
       done.push(id)
       tabs()
       save()

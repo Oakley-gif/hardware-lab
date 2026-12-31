@@ -42,10 +42,11 @@ window.HWTutor=(root,api)=>{
  let current=api.routeIds.includes(+sub)?+sub:0
  const title=n=>esc(courses[n-1].title)
  const rank=index(api)
+ const basic=sub==='warmup'||(!api.db.studio?.pro_circuit?.draft&&api.db.studio?.circuit?.draft)
  root.innerHTML=`<div class="mt-layout"><section class="ws-box">
  <form class="mt-ask"><label for="mt-text">想弄懂哪个问题？</label>
  <textarea class="ws-field" id="mt-text" rows="3" maxlength="360" placeholder="例如，I²C 加长排线后为什么读不到温度？"></textarea>
- <div class="ws-row"><button class="ws-action">提问</button><button type="button" class="ws-action alt" id="mt-inspect">检查我的电路</button><small class="ws-muted">Ctrl + Enter 提问</small></div></form>
+ <div class="ws-row"><button class="ws-action">提问</button><small class="ws-muted">Ctrl + Enter 提问</small></div><div class="ws-row"><select class="ws-field" id="mt-board" aria-label="接线草稿"><option value="pro">工程挑战</option><option value="warmup" ${basic?'selected':''}>基础热身</option></select><button type="button" class="ws-action alt" id="mt-inspect">检查我的电路</button></div></form>
  <div class="mt-output" aria-live="polite"></div></section>
  <aside class="mt-rail"><section class="ws-box"><h3>试试这些问题</h3>${['LED 为什么要串联限流电阻？','I²C 上拉电阻怎么选？','为什么采样时 MCU 重启？','时钟振铃怎么处理？','Verilog 怎样写选择器？'].map(q=>`<button data-sample>${q}</button>`).join('')}</section>
  <section class="ws-box"><span class="ws-tag" id="mt-mode">离线课程检索</span><h3>可选的本机 AI</h3><p class="ws-muted">默认从 96 课和术语中匹配讲解，不调用大模型。开启后用 Qwen2.5 0.5B 结合课程回答，可能有误，请对照原文。</p>
@@ -98,7 +99,7 @@ window.HWTutor=(root,api)=>{
   if(box.children.length>6)box.lastElementChild.remove()
   return node
  }
- function show(q,n,others=[],diagnosis=''){
+ function show(q,n,others=[],diagnosis='',warmup=false){
   const node=begin(q),doc=window.lessonIdeas[n]
   if(!doc){
    node.insertAdjacentHTML('beforeend','<p>暂时没找到可靠的课程依据。试试输入器件名称、遇到的现象或接口类型。</p>');return
@@ -109,7 +110,7 @@ window.HWTutor=(root,api)=>{
   ${ready&&!busy?'<div class="mt-ai"><b>本机 AI · 请核对</b><p>正在生成回答…</p></div>':''}
   <h3>第 ${serial(n)} 课 · ${title(n)}</h3><p>${esc(doc.meaning)}</p><p>${esc(doc.why)}</p>
   <details ${/例|算|公式/.test(q)?'open':''}><summary>看一个例子</summary><p>${esc(doc.example)}</p></details>
-  <div class="ws-row"><a class="link" href="#lesson/${n}/1">原理与推导 →</a><a class="link" href="#lesson/${n}/2">做实验 →</a>${diagnosis?'<a class="link" href="#studio/circuit">回去改电路 →</a>':''}</div>
+  <div class="ws-row"><a class="link" href="#lesson/${n}/1">原理与推导 →</a><a class="link" href="#lesson/${n}/2">做实验 →</a>${diagnosis?`<a class="link" href="#studio/circuit${warmup?'/warmup':''}">回去改电路 →</a>`:''}</div>
   <div class="mt-check"><b>试着判断</b><p>${esc(doc.question)}</p><div class="ws-row">${doc.choices.map((v,i)=>`<button class="ws-action alt" data-check="${i}">${esc(v)}</button>`).join('')}</div><div role="status"></div></div>
   ${others.length?`<div class="mt-other">其他可能相关的课程 ${others.map(v=>`<button class="link" data-related="${v.n}">${title(v.n)}</button>`).join('')}</div>`:''}`)
   node.querySelectorAll('[data-check]').forEach((b,i)=>b.onclick=()=>{
@@ -138,8 +139,9 @@ window.HWTutor=(root,api)=>{
  $('#mt-inspect').onclick=async()=>{
   const b=$('#mt-inspect');b.disabled=true
   try{
-   const info=await api.inspectCircuit()
-   if(root.isConnected)show('检查电路搭建台的上次接线',info.lesson,[],info.text)
+   const warmup=$('#mt-board').value==='warmup'
+   const info=await api.inspectCircuit(warmup)
+   if(root.isConnected)show('检查接线 · '+(warmup?'基础热身':'工程挑战'),info.lesson,[],info.text,warmup)
   }catch{api.toast('电路模块暂时无法读取，请重试。')}
   finally{b.disabled=false}
  }

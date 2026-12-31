@@ -1,6 +1,6 @@
 ;(() => {
 'use strict'
-const tiles = [
+const warmupTiles = [
  ['circuit','电路搭建台','摆放元件，接线后通电，测出支路电流。','直流仿真','HWCircuit','circuit',3,'面包板 接线 LED 电阻 电源 开关'],
  ['pcb','PCB 布局布线','摆放器件、走线、打过孔，检查板上连接。','双层板','HWBoard','pcb-trainer',3,'布板 铺铜 检查 过孔'],
  ['bench','虚拟仪器台','调信号源，看双通道波形，用万用表核对读数。','三表联测','HWBench','bench',3,'示波器 万用表 信号发生器 RC'],
@@ -11,15 +11,29 @@ const tiles = [
  ['radar','能力雷达图','对照课程、实验和练习记录，选出下一步。','10 个方向','HWRadar','study-room',0,'学习报告 能力评估 短板'],
  ['interview','硬件面试','先讲思路，再对照参考答案检查遗漏。','24 道题','HWInterview','interview',24,'面试题库 求职 复习']
 ]
+const briefs={
+ circuit:['搭建限流电路、带载分压器和电桥，核算极限偏差。','容差分析'],
+ pcb:['绕开安装孔，控制线长与回流路径，核算压降。','双层板 DRC'],
+ bench:['采集两组读数，反推未知参数，核对带宽与功耗。','双工况测量'],
+ build:['从需求推导可行参数，分析首板失效，提交验收记录。','3 个项目'],
+ sheets:['根据原厂规格核算误差、噪声裕量和共模边界。','9 项评审'],
+ bom:['在缺料、整包采购和运费约束下找到最低成本方案。','采购决策'],
+ interview:['独立完成两项计算，判断故障原因并选择验证方案。','24 道案例']
+}
+const tiles=warmupTiles.map(row=>{
+ const detail=briefs[row[0]]
+ return detail?[...row.slice(0,2),...detail,...row.slice(4)]:row
+})
 const names=['接线','布板','测量','项目','手册','选型','导师','雷达','面试']
 const total=tiles.reduce((s,t)=>s+t[6],0)
-const items=Object.fromEntries(tiles.map(t=>[t[0],t]))
-const marks=(db,k)=>db.studio?.[k]?.marks||[]
-const count=(db,k)=>k?marks(db,k).length:tiles.reduce((s,[id])=>s+marks(db,id).length,0)
+// Pre-challenge records keep their original keys and are available as warmups.
+const recordKey=(key,sub)=>sub==='warmup'?key:'pro_'+key
+const marks=(db,record)=>db.studio?.[record]?.marks||[]
+const count=(db,sub)=>tiles.reduce((s,[id])=>s+marks(db,recordKey(id,sub)).length,0)
 // One optional property keeps the exact shape of pre-studio cloud records intact.
 function validate(value){
  const clean={}
- for(const [key,,,,,,limit] of tiles){
+ for(const [id,,,,,,limit] of tiles)for(const key of [id,recordKey(id)]){
   const chunk=value?.[key]
   if(!chunk||typeof chunk!=='object'||!limit)continue
   const entry={marks:[...new Set((Array.isArray(chunk.marks)?chunk.marks:[]).filter(v=>typeof v==='string'&&/^[1-9]\d?$/.test(v)&&+v<=limit))]}
@@ -53,11 +67,12 @@ const art=[
  '<path d="M35 45 18 58V45H9V9h60v36zM72 21h15v35l-14-9M22 21h33M22 32h20"/>'
 ]
 const draw=i=>`<svg viewBox="0 0 96 66" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.8">${art[i]}</svg>`
-const shortcut=(db,ic)=>`<div class="ws-quick"><a href="#studio">${ic('studio',22)}<b>工程实训</b><span>${count(db)?count(db)+' / '+total+' 项':'9 个模块'}</span>${ic('right',16)}</a>${[0,1,2,6,7].map(i=>`<a href="#studio/${tiles[i][0]}">${tiles[i][1]}</a>`).join('')}</div>`
+const shortcut=(db,ic)=>`<div class="ws-quick"><a href="#studio">${ic('studio',22)}<b>工程实训</b><span>${count(db)?count(db)+' / '+total+' 项':'46 项挑战'}</span>${ic('right',16)}</a>${[0,1,2,6,7].map(i=>`<a href="#studio/${tiles[i][0]}">${tiles[i][1]}</a>`).join('')}</div>`
 const loaded=new Map()
 function importModule(file){
- if(!loaded.has(file))loaded.set(file,Promise.all((['circuit','pcb-trainer','bench'].includes(file)?['css','js']:['js']).map(type=>new Promise((resolve,reject)=>{
-  const url=file+'.'+type+'?v=1'
+ if(!loaded.has(file))loaded.set(file,Promise.all((['circuit','pcb-trainer','bench','projects','interview'].includes(file)?['css','js']:['js']).map(type=>new Promise((resolve,reject)=>{
+  const extra=type==='css'&&['projects','interview'].includes(file)?'-pro':''
+  const url=file+extra+'.'+type+'?v=2'
   const js=type==='js',node=document.createElement(js?'script':'link')
   if(js)node.src=url
   else {node.rel='stylesheet';node.href=url}
@@ -74,41 +89,54 @@ const download=(file,body,mime='text/plain')=>{
 }
 function mount(main,key,sub,env){
  const {ic,db,toast,save}=env
- const tile=Object.hasOwn(items,key)?items[key]:null
+ const hard=key!=='warmup'&&sub!=='warmup'
+ const mode=hard?'':'warmup', suffix=hard?'':'/warmup'
+ const list=hard?tiles:warmupTiles
+ const tile=list.find(t=>t[0]===key)
+ const record=recordKey(key,mode)
+ const levels=(target='')=>`<div role="group" class="ws-levels" aria-label="实训难度"><a href="#studio${target}" ${hard?'aria-current="page"':''}>工程挑战</a><a href="#studio${target}/warmup" ${!hard?'aria-current="page"':''}>基础热身</a></div>`
  let disposed=false,teardown
  const root=document.createElement('div')
  root.className='wrap sub ws'
  main.replaceChildren(root)
  document.title=(tile?tile[1]:'工程实训')+' · 硬件研习社'
  if(!tile){
-  root.innerHTML=`<div class="ws-intro"><div><span>动手设计 · 调试 · 复盘</span><h1>工程实训</h1><p>从第一条连线到首板验收。任选一项开始，练习记录独立于课程积分。</p></div><a href="#studio/radar"><strong>${count(db)} <small>/ ${total}</small></strong>已完成的任务 ${ic('arrow',18)}</a></div>
-  ${['搭建与测量','从方案到交付','答疑与自测'].map((group,g)=>`<h2 class="ws-group">${group}</h2><div class="ws-grid">${tiles.slice(g*3,g*3+3).map(([k,title,desc,tag,,,limit],j)=>`<a href="#studio/${k}" class="ws-tile panel ws-color${(j+g)%3}"><div><span>${count(db,k)?'已完成 '+count(db,k)+' / '+limit:tag}</span>${draw(g*3+j)}</div><h3>${title} ${ic('arrow',20)}</h3><p>${desc}</p></a>`).join('')}</div>`).join('')}
-  <p class="ws-foot">练习草稿随进度备份。实物操作请用隔离、限流的低压电源，断电改线，并请有经验的人复核。</p>`
+  const completed=count(db,mode)
+  const next=list.find(([k,,,,,,limit])=>marks(db,recordKey(k,mode)).length<limit)
+  const label=(k,tag,limit)=>{
+   const n=marks(db,recordKey(k,mode)).length
+   return n?'已完成 '+n+' / '+limit:tag
+  }
+  root.innerHTML=`<div class="ws-intro"><div><span>${hard?'设计验证 · 故障诊断 · 工程决策':'认识工具 · 熟悉操作'}</span><h1>工程实训</h1><p>${hard?'从限流电路到首板排故。动手测量、核算极限值，再用数据验证你的判断。':'从第一次接线开始，熟悉仪器和设计流程。原有实训记录保留在这里。'}</p></div>
+  <a href="#studio/${next?next[0]:'radar'}${suffix}"><strong>${completed} <small>/ ${total}</small></strong>${next?(completed?'继续':'开始')+' · '+next[1]:'全部通过 · 查看雷达'} ${ic('arrow',18)}</a></div>
+  <div class="ws-track">${levels()}<small>${hard?'基础热身':'工程挑战'}已完成 ${count(db,hard?'warmup':'')} / ${total} · 两种难度分别记录</small></div>
+  ${['搭建与测量','从方案到交付','答疑与自测'].map((group,g)=>`<h2 class="ws-group">${group}</h2><div class="ws-grid">${list.slice(g*3,g*3+3).map(([k,title,desc,tag,,,limit],j)=>`<a href="#studio/${k}${suffix}" class="ws-tile panel ws-color${(j+g)%3}"><div><span>${label(k,tag,limit)}</span>${draw(g*3+j)}</div><h3>${title} ${ic('arrow',20)}</h3><p>${desc}</p></a>`).join('')}</div>`).join('')}
+  <p class="ws-foot">实训草稿随进度备份，不计入课程积分。实物操作请用隔离、限流的低压电源，断电改线，并请有经验的人复核。</p>`
   return
  }
  const [,title,desc,,name,file,limit]=tile
- root.innerHTML=`<div class="ws-top"><a href="#studio">${ic('left',18)}工程实训</a><div class="ws-switch">${tiles.map(([k,t],i)=>`<a href="#studio/${k}" ${key===k?'aria-current="page"':''} title="${t}">${names[i]}</a>`).join('')}</div></div>
- <div class="ws-title"><div><h1>${title}</h1><p>${desc}</p></div>${limit?'<span class="ws-tag" id="ws-credit"></span>':''}</div><div id="ws-slot" aria-busy="true">正在打开实训…</div>`
+ root.innerHTML=`<div class="ws-top"><a href="#studio${suffix}">${ic('left',18)}工程实训</a><div class="ws-switch">${list.map(([k,t],i)=>`<a href="#studio/${k}${suffix}" ${key===k?'aria-current="page"':''} title="${t}">${names[i]}</a>`).join('')}</div></div>
+ <div class="ws-title"><div><h1>${title}</h1><p>${desc}</p></div>${limit?`<div class="ws-row ws-tier">${levels('/'+key)}<span class="ws-tag" id="ws-credit"></span></div>`:''}</div><div id="ws-slot" aria-busy="true">正在打开实训…</div>`
  const slot=root.querySelector('#ws-slot'),meter=root.querySelector('#ws-credit')
- const paint=()=>{if(meter)meter.textContent=`已完成 ${count(db,key)} / ${limit}`}
+ const paint=()=>{if(meter)meter.textContent=`已完成 ${marks(db,record).length} / ${limit}`}
  paint()
  const active=()=>root.isConnected&&!disposed
- const api={...env,sub,download,async inspectCircuit(){
+ const api={...env,hard,sub,download,async inspectCircuit(warmup){
   await importModule('circuit')
-  return window.hwInspectCircuit(db.studio?.circuit?.draft)
- },marks:()=>[...marks(db,key)],load:()=>structuredClone(db.studio?.[key]?.draft||null),
+  return window.hwInspectCircuit(db.studio?.[recordKey('circuit',warmup?'warmup':'')]?.draft)
+ },marks:()=>[...marks(db,record)],load:()=>structuredClone(db.studio?.[record]?.draft||null),
  save(draft){
   if(!active()||!limit)return
-  const prior=db.studio?.[key]||{marks:[]}
+  const prior=db.studio?.[record]||{marks:[]}
   if(JSON.stringify(draft)===JSON.stringify(prior.draft))return
   db.studio??={}
-  db.studio[key]={...prior,draft:structuredClone(draft)}
+  db.studio[record]={...prior,draft:structuredClone(draft)}
   save()
  },
  complete(id){
   if(!active()||!limit||!Number.isInteger(+id)||+id<1||+id>limit)return
   db.studio??={}
-  const entry=db.studio[key]??={marks:[]}
+  const entry=db.studio[record]??={marks:[]}
   if(entry.marks.includes(String(+id)))return
   entry.marks.push(String(+id));paint();save()
  }}
@@ -120,9 +148,9 @@ function mount(main,key,sub,env){
  }).catch(err=>{
   if(!active())return
   console.error('实训模块加载失败',err)
-  slot.innerHTML='<div class="ws-box"><p>未能打开此模块。请检查连接后重试。</p><a class="btn" href="#studio/'+key+'">重新加载</a></div>'
+  slot.innerHTML='<div class="ws-box"><p>未能打开此模块。请检查连接后重试。</p><a class="btn" href="#studio/'+key+suffix+'">重新加载</a></div>'
  })
  return ()=>{disposed=true;if(typeof teardown==='function')teardown()}
 }
-window.HWStudio={tiles,shortcut,mount,validate,merge}
+window.HWStudio={tiles,shortcut,mount,validate,merge,recordKey}
 })()

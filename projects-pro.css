@@ -1,0 +1,33 @@
+.hpj-pro .hpj-mode{margin:0 0 15px}
+.hpj-pro .hpj-mode small{color:#546989}
+.hpj-pro .hpj-trace{padding:14px 16px;border-radius:10px;background:#eef4ff;font-size:14px;color:#25446e}
+.hpj-pro .hpj-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(206px,100%),1fr));gap:10px 14px;margin:14px 0 18px}
+.hpj-pro .hpj-metrics label{margin:0}
+.hpj-pro .hpj-grade{display:block;color:#007558;font-weight:500;font-size:13px;margin-top:4px}
+.hpj-pro .hpj-grade.bad{color:#8f5006}
+.hpj-pro [aria-invalid]{background:#fff9f0;border-color:#db9343}
+.hpj-pro .hpj-feedback:not(:empty){margin:14px 0 0}
+.hpj-pro .hpj-feedback p,.hpj-pro .hpj-summary p{margin:9px 0}
+.hpj-pro .hpj-line{margin:16px 0 24px;padding:15px;border-radius:12px;border:1px solid #dce6f4}
+.hpj-pro .hpj-line h3{margin:0}
+.hpj-pro .hpj-line .ws-muted{margin:4px 0 12px}
+.hpj-pro .hpj-catalog{container-type:inline-size}
+.hpj-pro .hpj-catalog>*{display:grid;align-items:center;grid-template-columns:1fr 2.5fr 1.2fr 1fr 1.5fr;gap:8px;padding:11px 13px;margin:0;border-radius:6px;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+.hpj-pro .hpj-catalog .hpj-head{background:#eef4fd;font-weight:650}
+.hpj-pro .hpj-catalog label{cursor:pointer;border-bottom:1px solid #e4ecf6}
+.hpj-pro .hpj-catalog label:hover{background:#f3f7ff}
+.hpj-pro .hpj-catalog label:has(:checked){color:#143db2;background:#e7efff;box-shadow:inset 3px 0 #245eea}
+.hpj-pro .hpj-catalog label span:first-child,.hpj-pro .hpj-count{display:flex;align-items:center;gap:8px;font-weight:650}
+.hpj-pro .hpj-catalog input{margin:0;width:17px;height:17px;accent-color:#245eea}
+.hpj-pro .hpj-count{margin:13px 0 0;flex-wrap:wrap}
+.hpj-pro .hpj-count input{width:min(100%,210px);margin:0}
+@container(max-width:755px){
+ .hpj-pro .hpj-catalog .hpj-head{display:none}
+ .hpj-pro .hpj-catalog label{grid-template-columns:auto 1fr;gap:5px 10px;font-size:13px;padding:10px}
+ .hpj-pro .hpj-catalog label span:nth-child(2){grid-column:1/-1;grid-row:2}
+ .hpj-pro .hpj-catalog label span:nth-child(3){justify-self:end}
+ .hpj-pro .hpj-catalog label span:nth-child(3)::before{content:"库存 / 包 "}
+ .hpj-pro .hpj-catalog label span:nth-child(4)::before{content:"原价 "}
+ .hpj-pro .hpj-catalog label span:nth-child(5){justify-self:end}
+}
+@media(max-width:520px){.hpj-pro .hpj-line{padding:10px}.hpj-pro .hpj-count input{width:100%}.hpj-pro .hpj-mode{gap:6px}}

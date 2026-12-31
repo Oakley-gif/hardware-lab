@@ -60,3 +60,26 @@
   .pcbt-heading b{font-size:17px}
   .pcbt-heading small{font-size:12px}
 }
+
+.pcbt-coords,.pcbt-readings span{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}
+.pcbt-coords{background:#142a40;color:#d0e6f3;font:13px/1.6 Consolas,monospace;padding:8px 19px}
+.pcbt-coords b{color:#8ef0cc}
+.pcbt-audit{margin-top:16px;padding:18px}
+.pcbt-audit>p{font-size:14px;margin:8px 0}
+.pcbt-audit>div:first-of-type{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 9px}
+.pcbt-audit label{font-size:14px;font-weight:650}
+.pcbt-audit input{display:block;width:100%;margin-top:5px}
+.pcbt-audit .pcbt-check,.pcbt-result p{margin-top:10px}
+.pcbt-result .ws-ok{color:#006248}
+.pcbt-result .ws-warn{color:#834207}
+.pcbt-readings{border-top:1px solid #e0e8f3;padding-top:9px;margin-top:12px;color:#506882;font-size:13px;font-variant-numeric:tabular-nums}
+.pcbt-readings b{color:#23446d}
+@media(max-width:940px){
+ .pcbt-stack{display:contents}
+ .pcbt-audit{order:1;margin:0}
+}
+@media(max-width:520px){
+ .pcbt-coords{font-size:12px;gap:4px;padding:7px}
+ .pcbt-audit{padding:13px}
+ .pcbt-audit label{font-size:12px}
+}

@@ -73,3 +73,84 @@ test('Sync merges earned tasks, preserves the local draft, and retains other mod
   assert.deepEqual(doc.studio.sheets.marks,['3'])
  }finally{sync.stop()}
 })
+test('Challenge progress is separate from warmups on import and sync',()=>{
+ const {studio}=setup()
+ assert.equal(studio.recordKey('sheets','warmup'),'sheets')
+ assert.equal(studio.recordKey('sheets'),'pro_sheets')
+ const local={sheets:{marks:['1','2'],draft:{page:7}},pro_sheets:{marks:['1','9','10'],draft:{page:1}}}
+ const cloud={sheets:{marks:['3']},pro_sheets:{marks:['9','8'],draft:{page:3}},pro_tutor:{marks:['1']}}
+ const merged=structuredClone(studio.merge(local,cloud))
+ assert.deepEqual(merged.sheets,{marks:['1','2','3'],draft:{page:7}})
+ assert.deepEqual(merged.pro_sheets,{marks:['1','9','8'],draft:{page:1}})
+ assert.equal(merged.pro_tutor,undefined)
+ assert.match(studio.shortcut({studio:merged},()=>''),/3 \/ 46/)
+})
+
+// Read private grading functions inside the same sandbox as the browser module.
+// No test hooks or answers are exposed on the live window.
+function graders(file,bindings){
+ const source=readFileSync(new URL('../'+file+'.js',import.meta.url),'utf8').trimEnd()
+ assert.ok(source.endsWith('})()'))
+ const window={}
+ vm.runInNewContext(source.slice(0,-4)+`\nwindow.grading={${bindings}}\n})()`,{window})
+ return window.grading
+}
+
+test('The original PCB cannot clear the mechanical, routing or electrical gates',()=>{
+ const {inspect,reference,valid}=graders('pcb-trainer','inspect,reference,valid')
+ const warmup=reference()
+ assert.ok(inspect(warmup).checks.every(Boolean))
+ assert.ok(!inspect(warmup,true).checks.some(Boolean))
+ const board={p:{J1:[2,7],R1:[8,2],D1:[15,7]},pour:true,w:[
+  [[2,5,0],[5,2,0],[6,2,0]],[[10,2,0],[12,2,0],[15,5,0]],[[15,9,0],[13,9,0],[13,9,1]]
+ ]}
+ assert.ok(valid(board))
+ assert.deepEqual([...inspect(board,true).checks],[true,true,false])
+ const r=(3+6*Math.SQRT2)*.52*1.195/.32
+ board.audit=[r.toFixed(3),(1715*r/(313.5+r/1000)).toFixed(3)]
+ assert.ok(inspect(board,true).checks.every(Boolean))
+ board.audit[1]='-1'
+ assert.equal(inspect(board,true).verified,false)
+ board.w[0]=[[2,5,0],[6,2,0]]
+ assert.equal(inspect(board,true).checks[1],false)
+ board.w[0]=[[2,5,0],[8,5,0],[6,2,0]]
+ assert.ok(inspect(board,true).obstruction)
+})
+
+test('Datasheet sign-off requires exact evidence, two finite numbers and a decision for every variant',()=>{
+ const {reviewCases,evaluateReview}=graders('study-room','reviewCases,evaluateReview')
+ assert.equal(reviewCases.length,9)
+ for(const task of reviewCases)for(const version of [0,1]){
+  const q=task(version)
+  const a={rows:[...q.rows].reverse(),inputs:q.values.map(v=>v[2].toFixed(3)),choice:q.answer}
+  assert.equal(evaluateReview(q,a),'',q.title)
+  assert.ok(evaluateReview(q,{...a,rows:a.rows.slice(1)}))
+  assert.ok(evaluateReview(q,{...a,choice:(a.choice+1)%q.decisions.length}))
+  for(const bad of ['','NaN','Infinity','0x80','n/a','1e999','-99999']){
+   assert.ok(evaluateReview(q,{...a,inputs:[a.inputs[0],bad]}))
+  }
+ }
+ const timing=reviewCases[4](0)
+ assert.equal(evaluateReview(timing,{rows:[5,6],inputs:['−3.5','11.976'],choice:1}),'')
+})
+
+test('All 24 interview cases have six solvable variants and no partial-credit completions',()=>{
+ const {proCases,makeAttempt,review,fmt}=graders('interview','proCases,makeAttempt,review,fmt')
+ assert.equal(proCases.length,24)
+ for(const [i,[title,build]] of proCases.entries()){
+  const prompts=new Set()
+  for(let v=0;v<6;v++){
+   const q=build(v)
+   prompts.add(q.body)
+   const a={...makeAttempt(),v,nums:q.fields.map(f=>String(fmt(f[1]))),picks:[0,0]}
+   assert.equal(review(i,a).score,4,title)
+   assert.notEqual(makeAttempt(a).v,v)
+   for(const key of ['nums','picks'])for(const j of [0,1]){
+    const changed=[...a[key]]
+    changed[j]=key==='nums'?'NaN':1
+    assert.equal(review(i,{...a,[key]:changed}).score,3,title)
+   }
+  }
+  assert.equal(prompts.size,6,title)
+ }
+})

@@ -32,7 +32,7 @@
 .ws-intro a{display:block;white-space:nowrap;border-left:1px solid #ffffff35;padding:0 16px 0 35px;color:#ecf7ff;font-size:14px}
 .ws-intro strong{display:block;color:#fff;font-size:32px;font-variant-numeric:tabular-nums}
 .ws-intro small{font-size:16px;color:#c6dbff}
-.ws-intro a svg{vertical-align:middle;margin-left:6px}
+.ws-intro a svg{display:inline-block;vertical-align:middle;margin-left:6px}
 .ws-group{margin:25px 0 12px}
 .ws-grid,.ws-two{display:grid;gap:18px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .ws-two{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
@@ -201,3 +201,49 @@
 .mt-other{margin-top:14px;display:flex;gap:12px;flex-wrap:wrap}
 @media(max-width:790px){.mt-layout{grid-template-columns:1fr}.sr-bars button{font-size:14px}.mt-empty{padding:16px}}
 @media(max-width:500px){.sr-paper th,.sr-paper td{font-size:12px;padding:10px 3px}.sr-paper td button{font-size:12px}.sr-modes{gap:4px}.sr-test .ws-action,.sr-modes .ws-action{padding:8px 10px;font-size:13px}.sr-bars button{padding:9px 4px}.mt-output p{font-size:15px}}
+
+/* Challenge and original warmup share navigation but keep their own records. */
+.ws-track,.ws-levels{display:flex;align-items:center;gap:12px}
+.ws-track{margin:18px 0 0;flex-wrap:wrap}
+.ws-track small{font-size:13px;color:#4b617d}
+.ws-levels{width:fit-content;padding:4px;border:1px solid #ccd9eb;background:#eaf0f9;gap:3px;border-radius:12px}
+.ws-levels a{font-size:14px;font-weight:650;display:block;white-space:nowrap;line-height:1.55;padding:6px 14px;color:#4a607f;border-radius:8px}
+.ws-levels a:hover{background:#f9fcff}
+.ws-levels a[aria-current]{color:#fff;background:#1c55c5;box-shadow:0 2px 4px #18387022}
+.ws-intro a:hover{color:#91efe7}
+.ws-tier{align-self:center}
+@media(max-width:520px){
+ .ws-track{gap:6px;margin-top:12px}
+ .ws-track+.ws-group{margin-top:16px}
+ .ws-levels a{font-size:13px;padding:7px 9px}
+ .ws-tier .ws-levels a{padding:6px 7px}
+ .ws-tier{width:100%;justify-content:space-between;gap:5px}
+ .ws-tier .ws-tag{font-size:12px;padding:4px 6px}
+}
+
+#ws-slot,.sr-review #sr-source{scroll-margin-top:135px}
+.sr-review .sr-test{grid-column:2;grid-row:1}
+.sr-review .sr-paper{grid-column:1;grid-row:1}
+.sr-review .ws-field{display:block;width:100%;margin-top:5px;font-weight:400;color:#173252}
+.sr-review label{font-size:14px;font-weight:600;display:grid;grid-template-rows:1fr auto}
+.sr-entry{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sr-case{border-left:3px solid #2c67df;background:#f1f6ff;padding:14px 16px;border-radius:0 10px 10px 0}
+.sr-case p,.sr-review .ws-ok p{font-size:15px;line-height:1.85;margin-top:6px}
+.sr-locate{color:#155abc;font-weight:600;text-align:left;font-size:14px}
+.sr-review .sr-paper table button{display:flex;align-items:center;gap:6px}
+.sr-review [data-row]:before{content:'';border:1px solid #95aac7;border-radius:4px;display:grid;place-items:center;color:white;width:15px;height:15px;flex:none}
+.sr-review [data-row][aria-pressed=true]:before{content:'✓';background:#00785b;border-color:#00785b;font-size:12px}
+.sr-review [data-row][aria-pressed=true]{color:#006c50}
+.sr-review .sr-back{display:none}
+@media(max-width:790px){
+ .sr-review .sr-test,.sr-review .sr-paper{grid-area:auto}
+ .sr-review .sr-back{display:inline}
+ .sr-review [data-calc]{scroll-margin-top:175px}
+}
+@media(max-width:520px){
+ .sr-entry{grid-template-columns:1fr}
+ .sr-review .ws-field{font-size:15px}
+ .sr-review .sr-test .ws-row{gap:6px}
+ .sr-review .sr-test .ws-row .ws-action{padding:7px 8px}
+ .sr-review .sr-paper table button{gap:3px}
+}

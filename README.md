@@ -14,21 +14,21 @@
 
 ## 工程实训
 
-打开[工程实训](https://oakley-gif.github.io/hardware-lab/#studio)，可直接进入以下九个模块。建议先在搭建台接通红灯，再做指示板项目、选料和布线。
+打开[工程实训](https://oakley-gif.github.io/hardware-lab/#studio)，默认进入「工程挑战」。七个计分模块共 46 项，另有导师与能力雷达辅助学习。可以从电桥、双层板或带载滤波器开始。想先熟悉工具，可切到[基础热身](https://oakley-gif.github.io/hardware-lab/#studio/warmup)。
 
 | 模块 | 可以做什么 |
 | --- | --- |
-| [电路搭建台](https://oakley-gif.github.io/hardware-lab/#studio/circuit) | 放置直流电源、电阻、开关和红色 LED。点两端接线，通电后测量电压，挑战点灯、分压和并联分流。 |
-| [PCB 布局布线](https://oakley-gif.github.io/hardware-lab/#studio/pcb) | 移动元件、连接双层走线、换层及铺地，检查网络连通和间距。可参考示范方案。 |
-| [虚拟仪器台](https://oakley-gif.github.io/hardware-lab/#studio/bench) | 在一阶 RC 电路上调节信号源、双通道示波器及电压表，测量周期、偏置和截止点。 |
-| [项目实战](https://oakley-gif.github.io/hardware-lab/#studio/build) | 完成电源指示板、RC 滤波板及温度采集板的设计核算。按首板清单复核工艺，区分模拟和实测记录，导出报告。 |
-| [手册精读](https://oakley-gif.github.io/hardware-lab/#studio/sheets) | 以 TI 的 TMP117、SN74HC74、LM358 系列为例，练习按型号、条件和单位选出参数，再完成 9 个判断。 |
-| [BOM 选型](https://oakley-gif.github.io/hardware-lab/#studio/bom) | 核对替代料、封装、公差、库存和预算，按包装倍数计算采购量并导出 CSV。价格与库存为练习数据。 |
+| [电路搭建台](https://oakley-gif.github.io/hardware-lab/#studio/circuit) | 搭建 LED 限流、带载分压和电桥电路。检查接线、选型和三个计算结果，分析极限偏差与传感器漂移。 |
+| [PCB 布局布线](https://oakley-gif.github.io/hardware-lab/#studio/pcb) | 在有安装孔的双层板上完成布局、顶层走线和接地。检查净距、转角、线长和地铜连通，计算热态铜阻与最大压降。 |
+| [虚拟仪器台](https://oakley-gif.github.io/hardware-lab/#studio/bench) | 调好触发与量程，采集两组读数，分析方波瞬态、反推未知电容、确定带宽和功耗都合格的最高频率档。 |
+| [项目实战](https://oakley-gif.github.io/hardware-lab/#studio/build) | 处理降额、带载滤波、I²C 时序和首板异常。三个项目各有两组工况。按首板清单复核工艺，区分模拟和实测记录，导出报告。 |
+| [手册精读](https://oakley-gif.github.io/hardware-lab/#studio/sheets) | 以 TI 的 TMP117、SN74HC74、LM358 系列为例，做 9 项评审。每项选出参数依据，计算两个结果，作出工程判断。每项可切换两组工况。 |
+| [BOM 选型](https://oakley-gif.github.io/hardware-lab/#studio/bom) | 在库存、整包、阶梯价及运费约束下选择最低总价方案，模拟断供并重新核算，导出两套采购清单。价格与库存为练习数据。 |
 | [AI 硬件导师](https://oakley-gif.github.io/hardware-lab/#studio/tutor) | 本地检索课程、检查最近保存的搭建台电路、做跟进题。可主动启用本机语言模型。 |
 | [能力雷达图](https://oakley-gif.github.io/hardware-lab/#studio/radar) | 对照 10 个方向的测验、实验及练习完成比例，找到待复习内容，可导出 CSV。 |
-| [硬件面试](https://oakley-gif.github.io/hardware-lab/#studio/interview) | 24 题覆盖 6 个方向，支持抽题、模拟面试、自评和复盘报告。 |
+| [硬件面试](https://oakley-gif.github.io/hardware-lab/#studio/interview) | 6 个方向、24 道案例，每题 6 组工况。两项计算、工程判断和验证方案全部正确才通过。可模拟面试、重练错题和导出报告。 |
 
-46 项任务独立计数，不影响原有课程、积分和排行榜。进度备份包含实训草稿和面试作答。云端冲突合并时合并已达成的任务，重复模块的草稿保留本机账号版本。跨设备使用请更新到相同版本。电路采用单电源直流稳态模型，PCB 使用简化的网络和间距检查，不能直接作为生产依据。实物记录和面试评分由本人填写。
+挑战与热身分别记录进度，原有实训成绩和草稿在「基础热身」中保留。项目和手册每项通过任一工况即可计入该项，切换工况不会重复计分。两种难度都不影响课程、积分和排行榜。进度备份包含实训草稿和面试作答。云端冲突合并时合并已达成的任务，重复模块的草稿保留本机账号版本。跨设备使用请更新到相同版本。电路采用单电源直流稳态模型，PCB 使用简化的网络和间距检查，不能直接作为生产依据。实物测试记录由本人填写，在线核算通过不代表实物已经验收。
 
 导师默认在本地检索，输入的问题不会写入进度或发给远端模型。可选生成模式需要 HTTPS 或 localhost、WebGPU 和约 1.1 GB 可用显存。点击启用后，浏览器从 unpkg 加载带完整性校验的 [WebLLM](https://github.com/mlc-ai/web-llm) 0.2.80，从 GitHub 和 Hugging Face 下载运行库和 [Qwen2.5 0.5B](https://huggingface.co/mlc-ai/Qwen2.5-0.5B-Instruct-q4f32_1-MLC) 量化权重，首次需要数百 MB。生成在独立 Worker 内运行，离开即停止，浏览器可能保留模型缓存。设备或网络不支持时仍可查课和检查接线。生成回答需要对照课程和原厂资料核实。
 

@@ -1,0 +1,12 @@
+.iv-room .ivp-body{font-size:16px;line-height:1.9;margin:-8px 0 21px;padding:15px;background:#edf4ff;border-radius:12px;color:#17386c}
+.ivp-num{display:grid;grid-template-columns:minmax(0,1fr) minmax(80px,34%);align-items:center;gap:12px;margin:14px 0;font-weight:600}
+.ivp-num .ws-field{font-variant-numeric:tabular-nums}
+.ivp-set{margin:0 0 20px;min-inline-size:0;padding:0;border:none}
+.ivp-set legend{padding:0;font-size:17px;font-weight:700}
+.ivp-set label{display:flex;align-items:flex-start;gap:10px;line-height:1.55;border:1px solid #d6e2f3;border-radius:10px;margin-top:9px;padding:10px 12px;cursor:pointer}
+.ivp-set label:hover{background:#f6f9ff}
+.ivp-set label:has(:checked){border-color:#4a7be4;background:#eef4ff;color:#184ba6}
+.ivp-set input[type=radio]{margin-top:3px;flex:none;width:18px;height:18px;accent-color:var(--blue)}
+#ivp-alert:not(:empty){color:#a54914;margin-bottom:10px}
+.iv-results.ivp-single{grid-template-columns:minmax(0,1fr)}
+@container(max-width:440px){.ivp-num{grid-template-columns:1fr;gap:5px}.ivp-set label{padding:10px}.iv-room .ivp-body{padding:12px}}
