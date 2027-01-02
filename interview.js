@@ -115,7 +115,7 @@ const cut=t=>typeof t==='string'?t.replace(/[\u0000-\u0008\u000b-\u001f]/g,'').s
 const count=m=>m<0?0:(m&1)+(m>>1&1)+(m>>2&1)
 const missed=(i,m)=>bank[i].slice(4).filter((_,j)=>!(m&(1<<j)))
 const button=(id,l,primary=false)=>`<button type="button" class="ws-action${primary?'':' alt'}" data-iv="${id}">${l}</button>`
-const link=i=>`<a class="iv-link" href="#lesson/${bank[i][1]}/1">回到对应课程 →</a>`
+const link=(i,lesson=bank[i][1])=>`<a class="iv-link" href="#lesson/${lesson}/1">回到对应课程 →</a>`
 const serial=i=>String(i+1).padStart(2,'0')
 const meta=i=>`<span class="ws-tag">第 ${serial(i)} 题</span><span>${groups[topic(i)]} · ${levels[bank[i][0]]}</span>`
 window.HWInterview=(root,api)=>{
@@ -500,6 +500,22 @@ function proInterview(root,api){
   pos:valid(data.pos,ids.length)?data.pos:0,paused:!!data.paused,mock:!!data.mock,
   done:!!data.done,dir:valid(data.dir,7)?data.dir:0,level:valid(data.level,4)?data.level:0,weak:!!data.weak}
  if(st.done&&!st.round.every(ready))st.done=false
+ // A direct case link never replaces an in-progress mock or practice session.
+ const focus=api.task-1
+ const single=focus>=0
+ const {round,pos,mock,paused,done}=st
+ const backup={ids,round,pos,mock,paused:single||paused,done}
+ const solo=restore(data.solo?.attempt)
+ const other=valid(data.solo?.id,24)&&solo&&!data.solo.done?{id:data.solo.id,attempt:solo}:undefined
+ if(single){
+  start([focus])
+  if(other?.id===focus)st.round=[solo]
+ }
+ function persist(){
+  if(single){
+   api.save({...st,...backup,solo:st.done?undefined:{id:focus,attempt:st.round[0]}})
+  }else api.save({...st,solo:other})
+ }
  const weak=i=>st.history[i]&&review(i,st.history[i]).score<4
  const pool=()=>indices.filter(i=>(!st.dir||topic(i)===st.dir-1)&&(!st.level||tier(i)===st.level-1)&&(!st.weak||weak(i)))
  const selector=(k,labels)=>`<select class="ws-field" data-iv-filter="${k}" aria-label="${labels[0]}">${labels.map((label,n)=>`<option value="${n}" ${st[k]===n?'selected':''}>${label}</option>`).join('')}</select>`
@@ -555,12 +571,12 @@ function proInterview(root,api){
      <details ${reviews.length===1?'open':''}><summary>查看作答与推导</summary><p>${esc(q.body)}</p>
      ${a.note?`<p class="iv-answer">${esc(a.note)}</p>`:''}
      ${result.map(t=>`<p>${esc(t)}</p>`).join('')}<p class="iv-answer">${esc(q.why)}</p></details>
-     ${link(i)}</section>`
+     ${link(i,window.HWStudio.tasks.find(t=>t.key==='interview'&&t.id===i+1).lesson)}</section>`
    }).join('')}</div>`
  }
- function download(list){
-  const sheet=list.map(i=>{
-   const a=st.history[i],{q,score,result}=review(i,a)
+ function download(list,current=false){
+  const sheet=list.map((i,n)=>{
+   const a=current?st.round[n]:st.history[i],{q,score,result}=review(i,a)
    return [`${serial(i)}  ${caption(i)} · ${proCases[i][0]} · ${score}/4`,q.body,a.note,...result,q.why].join('\n')
   }).join('\n\n')
   api.download('硬件面试挑战复盘.txt','硬件研习社 · 工程挑战\n\n'+sheet,'text/plain')
@@ -587,7 +603,7 @@ function proInterview(root,api){
    st.done=true
    st.ids.forEach((i,n)=>{
     st.history[i]=st.round[n]
-    if(review(i,st.round[n]).score===4)api.complete(String(i+1))
+    api.attempt(i+1,review(i,st.round[n]).score===4)
    })
   }
   return true
@@ -596,6 +612,7 @@ function proInterview(root,api){
   const hit=e.target.closest('[data-iv]')
   if(!hit)return
   const [act,arg]=hit.dataset.iv.split(':')
+  if(single&&act==='home'){persist();location.hash='#studio/interview';return}
   if(act==='pick')start([+arg])
   else if(act==='mock')start(groups.map((_,n)=>sample(indices.filter(i=>topic(i)===n))),true)
   else if(act==='sample')start([sample(pool())])
@@ -606,11 +623,11 @@ function proInterview(root,api){
   else if(act==='home')st.paused=true
   else if(act==='resume')st.paused=false
   else if(act==='export')return download(indices.filter(i=>st.history[i]))
-  else if(act==='report')return download(st.ids.filter(i=>st.history[i]))
+  else if(act==='report')return download(st.ids,true)
   else if(act==='reset')Object.assign(st,{dir:0,level:0,weak:false})
   else if(act==='prev')st.pos=Math.max(0,st.pos-1)
   else if(act==='answer'&&!next())return
-  api.save(st);draw(true)
+  persist();draw(true)
  }
  root.oninput=e=>{
   const el=e.target,a=st.round[st.pos],j=el.dataset.ivNum,k=el.dataset.ivPick
@@ -619,13 +636,13 @@ function proInterview(root,api){
   else if(k!=null)a.picks[k]=orders[a.order[k]][+el.value]
   else return
   root.querySelector('#ivp-alert').textContent=''
-  api.save(st)
+  persist()
  }
  root.onchange=e=>{
   const el=e.target,key=el.dataset.ivFilter
   if(!key)return
   st[key]=key==='weak'?el.checked:+el.value
-  api.save(st);draw();root.querySelector(`[data-iv-filter="${key}"]`)?.focus({preventScroll:true})
+  persist();draw();root.querySelector(`[data-iv-filter="${key}"]`)?.focus({preventScroll:true})
  }
  draw()
 }

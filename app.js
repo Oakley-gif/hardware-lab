@@ -729,8 +729,9 @@ function lesson(n,s){
    recap.innerHTML=`<a class="link" href="#lesson/${prior}/1">先修回顾 · ${esc(courses[prior-1].title)} ${ic('right',14)}</a>${bridge[n]?`<p>${esc(bridge[n])}</p>`:''}`
    $('.ideaCheck').after(recap)
  }
- const studioKey=['circuit','sheets','bench','interview','bench','pcb','build','interview','interview','bench'][part(n)]
- entry.innerHTML+='<a class="link" href="#studio/tutor/'+n+'">问导师</a><a class="link" href="#studio/'+studioKey+'">'+window.HWStudio.tiles.find(t=>t[0]===studioKey)[1]+' →</a>'
+ const specific=window.HWStudio.tasks.find(t=>t.lesson===n)
+ const studioKey=specific?.key||['circuit','sheets','bench','interview','bench','pcb','build','interview','interview','bench'][part(n)]
+ entry.innerHTML+='<a class="link" href="#studio/tutor/'+n+'">问导师</a><a class="link" href="'+(specific?.href||'#studio/'+studioKey)+'">'+window.HWStudio.tiles.find(t=>t[0]===studioKey)[1]+' →</a>'
  if(n>=21&&n<=30&&n!==28)entry.innerHTML+='<button class="link" id="showRtl">跳到 Verilog 仿真 ↓</button>'
  if(optional[n]||inlineLabs[n]){
   if(inlineLabs[n])window.embedBench($('#lessonExtra'),inlineLabs[n][0],{ic,wave})
@@ -1040,14 +1041,14 @@ function lookup(showWords=false){
  const input=$('#needle'),res=$('#matches'),norm=t=>t.normalize('NFKC').toLowerCase().replace(/[\s·_−-]/g,'')
  const aliases={89:'传输线 临界线长 边沿 上升沿',90:'微带线 叠层 50欧 阻抗控制',91:'反射系数 TDR 时域反射',92:'串联终端 阻抗匹配 振铃',93:'跨分割 换层 地过孔',94:'串扰 耦合',95:'差分对 等长 Skew',96:'眼图 眼宽 抖动 UI NRZ',8:'运算放大器 反相放大器 同相放大器 电压跟随器 虚地',38:'PN结 稳压二极管 齐纳二极管 肖特基二极管',39:'NPN三极管 PNP三极管 BJT 基极电阻',49:'卡诺图 逻辑化简 格雷码',74:'MOS管 MOSFET NMOS管 金属氧化物半导体场效应晶体管 场效应管',75:'PMOS管 P沟道 MOS开关',77:'MOS管 驱动器 Qg',79:'MOS管 选型 SOA',80:'MOS管 模电 共源极放大电路',81:'RS触发器 SR触发器 锁存器',82:'D锁存器 D触发器 DFF flip flop',83:'JK触发器 RS触发器 JKFF',84:'T触发器 TFF T撇触发器',85:'触发器 置位 复位',86:'触发器转换 激励表',87:'CMOS管 反相器',88:'移位寄存器 串入并出',64:'电路分析 ',65:'基尔霍夫第一定律 基尔霍夫定律 基尔霍夫电流定律 Kirchhoff KCL',66:'基尔霍夫第二定律 基尔霍夫定律 基尔霍夫电压定律 Kirchhoff KVL',71:'戴维宁定理 戴维南定理 戴维南等效 Thevenin Thévenin',72:'诺顿定理 诺顿等效 Norton'}
  const list=[['高速信号设计','学习线路阻抗、反射、端接、串扰与眼图，先试一次时域反射测量。',89,6,'SI 信号完整性 TDR'],['高速链路调试台','修复振铃、串扰和差分偏斜，比较改动前后的波形。',96,7,'高速信号设计 PCB SI'],...routeIds.map(n=>[courses[n-1].title,courses[n-1].goal,n,1,(aliases[n]||'')+stages[part(n)]+stageAlias[part(n)]+chapterOf(n)[0]+(n>=64&&n<=73?'电路分析 电路定理':n>=74&&n<=79?'场效应管 MOS管':n>=81&&n<=86?'触发器 时序逻辑':'')+(optional[n]||'')+window.lessonIdeas[n].meaning+window.lessonIdeas[n].title+window.lessonIdeas[n].base+window.lessonIdeas[n].why+Object.values(window.lessonIdeas[n].methods||{}).flat().join('')+courses[n-1].steps.map(s=>s.body).join('')]),...routeIds.map(n=>[labs[n-1].title,labs[n-1].task,n,2,'']),...window.glossary.map(g=>[...g,3,'']),...atlas.items.map(p=>[p.name,p.use,p.id,4,p.en+p.code+p.look+p.alias]),['MOS 管开关实验','切换 NMOS 和 PMOS，观察栅源电压与灯泡。',75,5,'MOS管 场效应管 MOSFET'],['触发器逐拍实验','手动给时钟，对照 RS、D、JK、T 触发器的波形和真值表。',83,5,'D触发器 RS触发器 JK触发器 T触发器 DFF'],['等效电路对照实验','用同一负载比较原电路、戴维南与诺顿等效。',71,5,'基尔霍夫定律 KCL KVL Thevenin Norton']]
- list.push(...window.HWStudio.tiles.map(([k,t,d,,,,,keywords])=>[t,d,k,8,keywords+' 工程实训']))
+ list.push(...window.HWStudio.search)
  let filter=showWords?3:0
  function find(){
  const q=norm(input.value)
  $$('#categories button').forEach(b=>b.classList.toggle('active',filter===+b.dataset.filter))
  const rank=([t,v,n,,body])=>norm(t).includes(q)?3:norm(v).includes(q)?2:norm(body).includes(q)?1:0
  const hit=list.filter(x=>(!filter||x[3]===filter||filter===2&&[5,7].includes(x[3])||filter===1&&x[3]===6)&&rank(x)).sort((a,b)=>rank(b)-rank(a))
- res.innerHTML=hit.map(([t,v,n,type])=>`<a href="${type===8?'#studio/'+n:type===6?'#highspeed':type===7?'#si':type===5?jumpToLab(n):type===4?'#parts/'+n:permalink(n,type===2?2:1)}"><span class="mini">${['','课程','实验','术语','元件','课内拓展','学习模块','综合实验','工程实训'][type]} · ${type===8?'应用':type>=6?'高速信号':type===4?num(n):serial(n)}</span><b>${esc(t)}</b><p>${esc(v)}</p></a>`).join('')||'<p>没有匹配结果，试试「时钟」「电阻」或「PWM」。</p>'
+ res.innerHTML=hit.map(([t,v,n,type])=>`<a href="${type===8?'#studio/'+n:type===6?'#highspeed':type===7?'#si':type===5?jumpToLab(n):type===4?'#parts/'+n:permalink(n,type===2?2:1)}"><span class="mini">${['','课程','实验','术语','元件','课内拓展','学习模块','综合实验','工程实训'][type]} · ${type===8?(n.includes('/')?'挑战':'应用'):type>=6?'高速信号':type===4?num(n):serial(n)}</span><b>${esc(t)}</b><p>${esc(v)}</p></a>`).join('')||'<p>没有匹配结果，试试「时钟」「电阻」或「PWM」。</p>'
  }
  $$('#categories button').forEach(b=>b.onclick=()=>{filter=+b.dataset.filter;find()})
  input.oninput=find;input.focus();find()
@@ -1171,11 +1172,11 @@ function route(){
  const ctx={db,save,ic,esc,toast,pop,lessonLink:id=>permalink(id,1)}
  const stage=stageOrder(a)
  if(p==='studio'){
-  stopRoom=window.HWStudio.mount(main,a,b,{...ctx,stages,idsByStage,bank,courses,routeIds,serial})
+  stopRoom=window.HWStudio.mount(main,a,b,{...ctx,stages,idsByStage,bank,courses,routeIds,serial,retest:c==='retest'})
   const record=window.HWStudio.recordKey(a,b)
   const view=db.studio?.[record]
   reflectProgress=()=>{
-   if(!a||a==='warmup'||a==='radar'||(a!=='tutor'&&view!==db.studio?.[record]))route()
+   if(!a||a==='warmup'||a==='radar'||a==='review'||(a!=='tutor'&&view!==db.studio?.[record]))route()
   }
  }
  else if(p==='rank'){

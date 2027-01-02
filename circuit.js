@@ -280,6 +280,7 @@ window.HWCircuit=(root,api)=>{
  const state={key:inside(old?.key,4)?old.key:1,boards:tasks.map((_,k)=>valid(old?.boards?.[k])?copy(old.boards[k]):setup(k)),done:[1,2,3].filter(k=>api.marks().includes(String(k))||(Array.isArray(old?.done)&&old.done.includes(k)))}
  if(hard){
   state.hard=true
+  if(api.task)state.key=api.task
   state.entries=designs.map((job,k)=>job?job.fields.map((_,i)=>clean(old?.entries?.[k]?.[i])):[])
  }
  let sel=null,chosen=null,mode='',probes=[],pending=null,power=false,hint=false
@@ -345,9 +346,13 @@ window.HWCircuit=(root,api)=>{
  }
  function handle(target){
   const [action,id]=target.dataset.hc.split(':'),n=Number(id),{p,w}=get()
-  if(action==='audit'&&hard&&state.key)report=review(designs[state.key],p,power?solve(get()):null,state.entries[state.key])
+  if(action==='audit'&&hard&&state.key){
+   const entries=state.entries[state.key]
+   report=review(designs[state.key],p,power?solve(get()):null,entries)
+   if(power&&entries.every(Boolean))api.attempt(state.key,!!report.success)
+  }
   if(action==='task'){
-   state.key=n;report=null;clear();hint=false;power=false;api.save(copy(state))
+   state.key=n;report=null;clear();hint=false;power=false;api.save(copy(state),n)
   }else if(action==='hint')hint=!hint
   else if(action==='cancel')clear()
   else if(action==='power'){power=!power;report=null;mode='';pending=null;probes=[]}

@@ -1,0 +1,103 @@
+/* Blind diagnosis • simulated test fixture */
+.fh{font-size:15px;line-height:1.72;color:#1f3554;overflow-wrap:anywhere;scroll-margin-top:133px}
+.fh-tabs,.fh-grid,.fh-steps,.fh-entries{display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.fh-tabs button{color:#315276;font:inherit;font-weight:650;border-radius:12px;background:#fff;border:1px solid #d4e1f0;padding:10px 7px}
+.fh-tabs button span{color:#527399;font:600 13px/1.4 Consolas,monospace;margin-right:8px}
+.fh-tabs button:hover{border-color:#8ab4f5}
+.fh-tabs button[aria-pressed=true]{background:#1658cf;border-color:#1658cf;color:white}
+.fh-tabs button[aria-pressed=true] span{color:#cce7ff}
+.fh-head,.fh-line,.fh-head>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.fh-head{margin:22px 0 8px}
+.fh-head h2{margin:0}
+.fh-label,.fh-steps span{border-radius:7px;padding:4px 10px;font-weight:650;font-size:13px;background:#e7eef7;color:#486080}
+.fh-label,.fh-steps .fh-active{color:#194bb6;background:#e4efff}
+.fh-steps .fh-ok{background:#d9f6ec;color:#066a58}
+.fh-head .ws-action,.fh-budget .ws-action{font-size:13px;min-height:35px;padding:5px 12px}
+.fh-spec{margin-bottom:15px;scroll-margin-top:130px}
+.fh-grid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}
+.fh-measure{border:1px solid var(--line);background:white;border-radius:16px;overflow:hidden}
+.fh-boardbox{padding:14px 18px;background:#0e2537;color:white}
+.fh-boardbox .fh-line{font-size:14px;line-height:1.55;color:#bce0eb}
+.fh-boardbox .fh-line b{color:white}
+.fh-map{position:relative;margin:11px 0;user-select:none}
+.fh-board{display:block;width:100%;height:auto;border:1px solid #4e8f81;border-radius:14px;background:linear-gradient(115deg,#175246,#123d3e 75%)}
+.fh .fh-pin{position:absolute;transform:translate(-50%,-50%);border:0;width:14%;padding:0;aspect-ratio:1;display:grid;place-items:center;color:#3e3008;outline-offset:-8px}
+.fh .fh-pin b{width:55%;height:auto;aspect-ratio:1;display:grid;place-items:center;font:700 clamp(14px,1.5vw,21px)/1 Consolas,monospace;border-radius:50%;border:2px solid #ffedb4;background:#ffc95e;box-shadow:0 0 0 4px #122d2f,0 0 0 6px #ffffff4a}
+.fh .fh-pin:enabled:hover b,.fh .fh-pin:focus-visible b{box-shadow:0 0 0 4px #122d2f,0 0 0 7px #fff}
+.fh .fh-pin.fh-read b{background:#52e5c2;border-color:#97ffed;color:#093532}
+.fh .fh-pin.fh-recent b{box-shadow:0 0 0 4px #122d2f,0 0 0 6px #baffef}
+.fh .fh-pin:disabled,.fh-data button:disabled{opacity:1;cursor:default}
+.fh .fh-pin:disabled:not(.fh-read) b{background:#567382;border-color:#9abac9;color:white}
+.fh-boardbox .fh-key{font-size:12px;color:#bad8e6}
+.fh-key i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ffc95e;margin-right:6px}
+.fh-key i+i{background:#52e5c2}
+.fh-log{padding:14px 18px 12px;line-height:1.5}
+.fh-log .fh-line>span{color:#4f6681;font-size:13px}
+.fh-data{width:100%;border-collapse:collapse;table-layout:fixed;text-align:right;margin:8px 0;color:#294762;font-size:14px}
+.fh-data tr{border-bottom:1px solid #e2e9f4}
+.fh-data th{font-size:13px;margin:0;padding:5px;font-weight:600}
+.fh-data th:first-child{width:35%;text-align:left}
+.fh-data th:last-child{width:17%;text-align:center}
+.fh-data thead{background:#eef4fc}
+.fh-data button{font:inherit;display:flex;align-items:center;gap:6px;min-height:30px}
+.fh-data button:enabled{color:#1655c0}
+.fh-data button:enabled:hover{text-decoration:underline}
+.fh-data button b{font:700 14px/1.5 Consolas,monospace;color:#48678c;background:#edf3fc;border-radius:5px;width:21px}
+.fh-data td{padding:4px 5px;font-variant-numeric:tabular-nums}
+.fh-data td:last-child{font-size:12px;color:#536a80;text-align:center}
+.fh-data .fh-new{background:#def9f0;color:#00614d}
+.fh-budget{color:#516982;min-height:35px}
+.fh-steps,.fh-entries{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fh-steps{margin-bottom:18px}
+.fh-steps span{text-align:center}
+.fh-case{scroll-margin-top:130px}
+.fh-case p{font-size:15px;margin:5px 0 10px}
+.fh-case form{display:grid;gap:14px;margin:14px 0}
+.fh-case label{font-size:14px;font-weight:600}
+.fh-entries label:only-child{grid-column:1/-1}
+.fh-case .ws-field{width:100%;display:block;margin-top:6px;font-weight:400}
+.fh-case summary,.fh-log summary,.fh-case .link{font-size:14px;cursor:pointer;color:#1d55bd;font-weight:600}
+.fh-case .link{display:inline-block;margin-top:12px}
+.fh-summary,.fh-note{background:#eff6ff;border-radius:10px;padding:14px;font-size:14px;margin:12px 0}
+.fh-summary p,.fh-case details p{font-size:14px;color:#3c5877}
+.fh-summary p:last-child,.fh-case .ws-ok p:last-child{margin-bottom:0}
+.fh-note{margin:0;background:#fff4df;color:#8e4b13}
+.fh-foot{margin-top:15px;font-size:14px;color:#526b88}
+@media(max-width:990px){
+ .fh-grid{grid-template-columns:1fr 1fr;gap:10px}
+ .fh-tabs button{font-size:14px}
+ .fh-log{padding:12px}
+ .fh-case{padding:16px}
+ .fh-data{font-size:13px}
+ .fh-data td,.fh-data th{padding-inline:2px}
+}
+@media(max-width:790px){
+ .fh-grid{grid-template-columns:1fr;gap:15px}
+ .fh-tabs{grid-template-columns:1fr 1fr;gap:7px}
+ .fh-head{margin-top:17px}
+}
+@media(max-width:520px){
+ .fh-tabs button{font-size:clamp(12px,3.4vw,14px);padding:8px 1px}
+ .fh-tabs button span{font-size:12px;margin-right:3px}
+ .fh-head h2{font-size:18px}
+ .fh-head{gap:6px}
+ .fh-head .ws-action{padding:5px 9px}
+ .fh-label{padding:3px 7px;font-size:12px}
+ .fh-spec{font-size:14px}
+ .fh .fh-pin b{box-shadow:0 0 0 2px #122d2f,0 0 0 3px #ffffff6a}
+ .fh-boardbox{padding:12px 9px}
+ .fh-map{margin:7px 0}
+ .fh-data th,.fh-data td,.fh-data td:last-child{font-size:12px}
+ .fh-data button{gap:3px;min-height:33px}
+ .fh-data button b{width:16px;font-size:12px}
+ .fh-log,.fh-case{padding:11px}
+ .fh-entries{grid-template-columns:1fr}
+ .fh-case select.ws-field{font-size:14px}
+}
+
+.fh .fh-pin:not(:disabled):active{transform:translate(-50%,-50%) scale(.96)}
+.fh-guide{display:none}
+@media(max-width:790px){
+ .fh-guide{display:block;background:#e7f0ff;color:#1c4586;margin:0 0 12px;padding:10px 12px;font-size:14px;border-radius:9px}
+ .fh-desktop{display:none}
+}

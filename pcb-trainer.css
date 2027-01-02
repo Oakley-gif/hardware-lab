@@ -83,3 +83,5 @@
  .pcbt-audit{padding:13px}
  .pcbt-audit label{font-size:12px}
 }
+
+.pcbt-step[aria-current=step]{background:#eef5ff;box-shadow:0 0 0 6px #eef5ff;border-radius:6px}

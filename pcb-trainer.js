@@ -307,7 +307,7 @@
           ${hard?auditForm(s,r,api.esc):''}</div>
           <div class="pcbt-column">
             <section><div class="pcbt-label"><h3>设计检查</h3><b>${r.checks.filter(Boolean).length} / 3</b></div>
-              ${milestones.map(([k,t],i)=>`<div class="pcbt-step ${r.checks[i]?'pcbt-ok':''}"><strong>${r.checks[i]?'✓':i+1}</strong><div><b>${k}</b><p>${t}</p></div></div>`).join('')}
+              ${milestones.map(([k,t],i)=>`<div ${api.task===i+1?'aria-current="step"':''} class="pcbt-step ${r.checks[i]?'pcbt-ok':''}"><strong>${r.checks[i]?'✓':i+1}</strong><div><b>${k}</b><p>${t}</p></div></div>`).join('')}
               ${hard?`<div class="pcbt-readings"><span>飞线总和 / 差值<b>${r.sum.toFixed(2)} / ${r.skew.toFixed(2)} mm</b></span><span>信号铜长<b>${r.lengthCu.toFixed(3)} mm</b></span><span>接地引线<b>${length(s.w[2]).toFixed(3)} mm</b></span></div>`:''}
               <div class="pcbt-drc ${err||r.warn?'pcbt-alert':''}" role="status">${err||r.warn||'未发现异网铜间距冲突'}</div>
               ${btn('check',demo?'参考方案预览':'检查并记录达标项',false,!!ui.draft.length,'pcbt-check')}
@@ -380,7 +380,13 @@
       }else if(demo)return
       else if(id==='check'||id==='audit'){
         const report=review(board)
-        report.checks.forEach((ok,i)=>{if(ok)api.complete(String(i+1))})
+        report.checks.forEach((ok,i)=>{
+          if(!hard){if(ok)api.complete(i+1);return}
+          // Gate each milestone separately. Incomplete downstream work isn't an error.
+          const ready=[true,report.placed&&board.w[0]&&board.w[1],
+            report.checks[1]&&board.w[2]&&board.pour&&board.audit.every(Boolean)][i]
+          if(ready)api.attempt(i+1,ok)
+        })
         const n=report.checks.filter(Boolean).length
         if(hard&&report.grounded){
           const result=root.querySelector('.pcbt-result')

@@ -321,8 +321,8 @@ function sensorCase(b){
 }
 const briefs=[ledCase,filterCase,sensorCase].map(fn=>[fn(false),fn(true)])
 function buildCases(root,api){
- const prior=api.load(),{esc}=api
- let id=nIn(prior?.id,0,2)?prior.id:0
+ const prior=api.load(old=>({variant:briefs.map((_,i)=>old?.variant?.[i]===1?0:1)})),{esc}=api
+ let id=api.task?api.task-1:nIn(prior?.id,0,2)?prior.id:0
  const variant=briefs.map((_,i)=>prior?.variant?.[i]===1?1:0)
  const drafts=briefs.map((group,i)=>group.map((p,j)=>{
    const d=prior?.drafts?.[i]?.[j],str=(v,n=50)=>typeof v==='string'?v.slice(0,n):''
@@ -330,7 +330,7 @@ function buildCases(root,api){
     checks:checklist.map((_,k)=>d?.checks?.[k]===true),src:nIn(d?.src,0,2)?d.src:0,
     result:str(d?.result),log:str(d?.log,1000),notes:str(d?.notes,1000),tried:d?.tried===true}
  }))
- const save=()=>api.save({id,variant,drafts})
+ const save=()=>api.save({id,variant,drafts},id+1)
  const current=()=>[briefs[id][variant[id]],drafts[id][variant[id]]]
  const assess=(p,d)=>p.fields.map(([,target,error],i)=>near(d.values[i],target,error))
  const passed=(p,d)=>assess(p,d).every(Boolean)&&p.review[2]===d.pick
@@ -388,7 +388,7 @@ function buildCases(root,api){
    if(action==='export')return report(p,d)
    if(action==='verify'){
      d.tried=true
-     if(passed(p,d))api.complete(String(id+1))
+     if(d.pick>=0&&d.values.every(v=>v.trim()))api.attempt(id+1,passed(p,d))
    }else if(action!==undefined)id=+action
    else variant[id]=+btn.dataset.case
    save();render()
@@ -478,7 +478,7 @@ function procure(root,api){
  <div class="ws-row"><button data-verify class="ws-action">提交采购评审</button><button data-csv class="ws-action alt" disabled>通过后导出 BOM · CSV</button></div>
  <div class="hpj-summary" role="status"></div></section></div>`
  const summary=root.querySelector('.hpj-summary'),csv=root.querySelector('[data-csv]')
- function verify(){
+ function verify(record=false){
    const issues=[]
    if(state.codes.some(x=>x<0))issues.push('每行选择一种物料。')
    else {
@@ -495,7 +495,7 @@ function procure(root,api){
    const ok=!issues.length
    csv.disabled=!ok
    csv.textContent=ok?'导出双方案 BOM · CSV':'通过后导出 BOM · CSV'
-   if(ok)api.complete('1')
+   if(record&&state.codes.every(k=>k>=0)&&[...state.amounts,...state.values].every(v=>v.trim()))api.attempt(1,ok)
    summary.innerHTML=ok?`<div class="ws-ok"><b>采购评审通过</b>${[best,backup].map((q,i)=>`<p>${i?'断供应急':'首选方案'} · ${q.rows.map(r=>r.code+' × '+r.buy+' 件 ¥'+cash(r.total)).join(' + ')} + 运费 ¥${cash(q.freight)} = ¥${cash(q.total)}</p>`).join('')}重新组合后需追加 ¥${cash(backup.total-best.total)}。两套订单都满足电流、降额、封装与库存要求。</div>`:`<div class="ws-warn"><b>采购评审待复核</b>${issues.map(x=>`<div>${x}</div>`).join('')}</div>`
  }
  root.oninput=e=>{
@@ -512,7 +512,7 @@ function procure(root,api){
   api.save(state)
  }
  root.querySelector('[data-verify]').onclick=()=>{
-  state.tried=true;api.save(state);verify()
+  state.tried=true;api.save(state);verify(true)
   summary.scrollIntoView({block:'nearest'})
  }
  csv.onclick=()=>{

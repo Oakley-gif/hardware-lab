@@ -167,9 +167,12 @@ function evaluateReview(q,attempt){
  return ''
 }
 function reviews(root,api,done){
- const saved=api.load(),drafts={}
+ const saved=api.load(old=>({variants:reviewCases.map((_,i)=>
+  (old?.variants?.[i]??(i===old?.page?old.variant:0))===1?0:1)})),drafts={}
  let page=Number.isInteger(saved?.page)&&reviewCases[saved.page]?saved.page:Math.max(0,reviewCases.findIndex((_,i)=>!done.includes(String(i+1))))
- let variant=saved?.variant===1?1:0
+ if(api.task)page=api.task-1
+ const choices=reviewCases.map((_,i)=>saved?.variants?.[i]===1||(!saved?.variants&&saved?.variant===1&&i===saved.page)?1:0)
+ let variant=choices[page]
  for(let i=0;i<18;i++){
   const a=saved?.drafts?.[i]
   const limit=docs[Math.floor(i/6)][5].length+extraRows[Math.floor(i/6)].length
@@ -180,8 +183,8 @@ function reviews(root,api,done){
    submitted:a?.submitted===true
   }
  }
- const save=()=>api.save({page,variant,drafts})
- const jump=(n,v=variant)=>{page=n;variant=v;save();render();root.scrollIntoView({block:'start'})}
+ const save=()=>{choices[page]=variant;api.save({page,variants:choices,drafts},page+1)}
+ const jump=(n,v=choices[n])=>{page=n;variant=v;save();render();root.scrollIntoView({block:'start'})}
  function render(){
   const idx=Math.floor(page/3),[part,title,rev,section,id,base]=docs[idx]
   const rows=base.concat(extraRows[idx]),q=reviewCases[page](variant),attempt=drafts[2*page+variant]
@@ -242,7 +245,13 @@ function reviews(root,api,done){
   $('form').onsubmit=e=>{
    e.preventDefault()
    attempt.submitted=true
-   if(!evaluateReview(q,attempt)&&!done.includes(String(page+1))){done.push(String(page+1));api.complete(page+1)}
+   const ok=!evaluateReview(q,attempt)
+   if(attempt.rows.length&&attempt.inputs.every(v=>v.trim())&&attempt.choice>=0)api.attempt(page+1,ok)
+   if(ok&&!done.includes(String(page+1))){
+    done.push(String(page+1))
+    const tab=root.querySelector('.sr-test [aria-pressed=true]')
+    if(tab)tab.textContent+=' ✓'
+   }
    save();report()
    msg.scrollIntoView({block:'nearest'})
   }
@@ -327,7 +336,7 @@ window.HWRadar=(root,api)=>{
   </section><section class="ws-box"><h2>选择方向，查看下一步</h2><div class="sr-bars">${record.map((v,i)=>`<button data-direction="${i}" aria-pressed="${idx===i}"><span>${stages[i]}</span><span><i style="width:${pct(metric(v))}"></i></span><b>${pct(metric(v))}</b></button>`).join('')}</div></section></div>
   <section class="ws-box sr-plan"><div><h2>${stages[idx]} · ${r.score===1?'本阶段已完成':r.wrong?'先复习错题':r.started?'继续练习':'从这里开始'}</h2>
   <p class="ws-muted">${r.counts.map((v,i)=>desc[i+1]+' '+v+' / '+r.max[i]).join('　')}　待订正 ${r.wrong} 道</p></div>
-  <div class="ws-row"><a class="ws-action" href="#lesson/${r.target}/${r.to}">${esc(courses[r.target-1].title)} →</a><a class="ws-action alt" href="#practice/set/${idx===9?'si':idx+1}/0">阶段练习</a><button class="ws-action alt" data-report>导出记录</button></div></section>`
+  <div class="ws-row"><a class="ws-action" href="#lesson/${r.target}/${r.to}">${esc(courses[r.target-1].title)} →</a><a class="ws-action alt" href="#practice/set/${idx===9?'si':idx+1}/0">阶段练习</a>${api.hard?'<a class="ws-action alt" href="#studio/review">实训复盘</a>':''}<button class="ws-action alt" data-report>导出记录</button></div></section>`
   root.querySelectorAll('[data-mode]').forEach((b,i)=>b.onclick=()=>{mode=i;draw()})
   root.querySelectorAll('[data-direction]').forEach((b,i)=>b.onclick=()=>{idx=i;draw();if(innerWidth<750)root.querySelector('.sr-plan').scrollIntoView({block:'nearest'})})
   root.querySelector('[data-report]').onclick=()=>api.download('阶段学习记录.csv',['方向,综合,测验,实验,练习,待订正',...record.map(v=>[stages[v.i],pct(v.score),...v.ratios.map(pct),v.wrong].join(','))].join('\r\n'),'text/csv')

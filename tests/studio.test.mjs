@@ -14,10 +14,10 @@ function setup(){
  load('studio')
  return {load,window,studio:window.HWStudio}
 }
-test('All nine modules resolve through the catalog without eager model downloads',()=>{
+test('All twelve modules resolve through the catalog without eager model downloads',()=>{
  const {studio,window,load}=setup()
- assert.equal(studio.tiles.length,9)
- assert.equal(studio.tiles.reduce((a,t)=>a+t[6],0),46)
+ assert.equal(studio.tiles.length,12)
+ assert.equal(studio.tiles.reduce((a,t)=>a+t[6],0),58)
  for(const file of new Set(studio.tiles.map(t=>t[5])))load(file)
  for(const [key,,,,name] of studio.tiles)assert.equal(typeof window[name],'function',key)
 })
@@ -83,7 +83,7 @@ test('Challenge progress is separate from warmups on import and sync',()=>{
  assert.deepEqual(merged.sheets,{marks:['1','2','3'],draft:{page:7}})
  assert.deepEqual(merged.pro_sheets,{marks:['1','9','8'],draft:{page:1}})
  assert.equal(merged.pro_tutor,undefined)
- assert.match(studio.shortcut({studio:merged},()=>''),/3 \/ 46/)
+ assert.match(studio.shortcut({studio:merged},()=>''),/3 \/ 58/)
 })
 
 // Read private grading functions inside the same sandbox as the browser module.
@@ -153,4 +153,77 @@ test('All 24 interview cases have six solvable variants and no partial-credit co
   }
   assert.equal(prompts.size,6,title)
  }
+})
+
+test('Challenge catalog covers every scored item exactly once with searchable links',()=>{
+ const {studio,window,load}=setup()
+ load('studio-review')
+ assert.equal(typeof window.HWStudioReview,'function')
+ assert.equal(studio.tasks.length,58)
+ const urls=new Set(studio.tasks.map(t=>t.href))
+ assert.equal(urls.size,58)
+ for(const [key,,,,,,count] of studio.tiles){
+  for(let n=1;n<=count;n++){
+   const url=`#studio/${key}/${n}`
+   assert.ok(urls.has(url))
+   assert.ok(studio.search.some(s=>s[2]===`${key}/${n}`))
+  }
+ }
+ assert.ok(studio.tasks.every(t=>Number.isInteger(t.lesson)&&t.lesson>0&&t.lesson<=96))
+ assert.ok(studio.plan({}).every(t=>t.state==='fresh'&&!t.passed))
+})
+
+test('Merged attempt logs reject invalid or warmup events, keep first and latest, and converge',()=>{
+ const {studio}=setup()
+ const logs=Array.from({length:50},(_,n)=>[100+n,n%2])
+ const local={
+  pro_logic:{marks:['1','5'],attempts:{1:logs.slice(0,30),2:[[30,0]],5:[[15,1]]}},
+  sheets:{marks:['3'],attempts:{3:[[101,1]]}},logic:{marks:['1']},
+  pro_radar:{attempts:{1:[[30,0]]}}
+ }
+ const incoming={pro_logic:{marks:['1'],attempts:{
+  1:logs.slice(22).reverse(),2:[[30,1],[31,true],null,[-1,1],[10,7],[15.1,0],['32',0],[Number.MAX_SAFE_INTEGER,1]],
+  4:[[25,0],[10,0],[25,0]]}}}
+ const combined=structuredClone(studio.merge(local,incoming))
+ assert.deepEqual(combined,{
+  pro_logic:{marks:['1'],attempts:{1:[logs[0],...logs.slice(-31)],2:[[30,1]],4:[[10,0],[25,0]]}},
+  sheets:{marks:['3']}
+ })
+ assert.deepEqual(structuredClone(studio.merge(combined,incoming)),combined)
+ assert.deepEqual(structuredClone(studio.merge(incoming,local)),combined)
+})
+
+test('Review intervals use local calendar days, never postpone early passes, and restart on a miss',()=>{
+ const {studio}=setup()
+ const time=(offset,hour=12)=>+new Date(2024,2,9+offset,hour)
+ const events=[[time(0,23),1]]
+ const db={studio:{pro_logic:{marks:['1','2'],attempts:{1:events}}}}
+ const first=d=>studio.plan(db,time(d,1)).find(t=>t.key==='logic'&&t.id===1)
+ assert.equal(first(1).state,'due')
+ assert.equal(first(1).practice,'#studio/logic/1/retest')
+ const legacy=studio.plan(db,time(40)).find(t=>t.key==='logic'&&t.id===2)
+ assert.equal(legacy.state,'passed')
+ assert.equal(legacy.events.length,0)
+ assert.equal(legacy.next,undefined)
+ events.push([time(1),1],[time(1,13),1],[time(2),1])
+ assert.equal(first(3).stage,2)
+ assert.equal(first(3).state,'passed')
+ assert.equal(first(4).state,'due')
+ events.push([time(4),1])
+ assert.equal(first(10).state,'passed')
+ assert.equal(first(11).state,'due')
+ events.push([time(11),1])
+ assert.equal(first(90).stage,4)
+ assert.equal(first(90).next,undefined)
+ events.push([time(12),0])
+ assert.equal(first(13).passed,true)
+ assert.equal(first(13).state,'retry')
+ assert.equal(first(13).practice,'#studio/logic/1')
+ events.push([time(13),1])
+ assert.equal(first(14).state,'due')
+ assert.equal(first(14).stage,1)
+ events.push([time(15),0,1])
+ db.studio=studio.merge(db.studio,{})
+ assert.equal(first(16).state,'retry')
+ assert.equal(first(16).practice,'#studio/logic/1/retest')
 })

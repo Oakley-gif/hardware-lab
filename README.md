@@ -14,10 +14,13 @@
 
 ## 工程实训
 
-打开[工程实训](https://oakley-gif.github.io/hardware-lab/#studio)，默认进入「工程挑战」。七个计分模块共 46 项，另有导师与能力雷达辅助学习。可以从电桥、双层板或带载滤波器开始。想先熟悉工具，可切到[基础热身](https://oakley-gif.github.io/hardware-lab/#studio/warmup)。
+打开[工程实训](https://oakley-gif.github.io/hardware-lab/#studio)，默认进入「工程挑战」。10 个计分模块共 58 项，另有导师与能力雷达辅助学习。可以从[主板带载复位](https://oakley-gif.github.io/hardware-lab/#studio/fault/1)开始，先找测点，再决定如何返修。想先熟悉工具，可切到含 46 项练习的[基础热身](https://oakley-gif.github.io/hardware-lab/#studio/warmup)。
 
 | 模块 | 可以做什么 |
 | --- | --- |
+| [盲测排故](https://oakley-gif.github.io/hardware-lab/#studio/fault) | 4 张工单、48 套模拟板况。选择测点，记录两档数据，定位故障并验算返修余量。诊断用至多 4 点、复测用至多 2 点且两阶段一次通过，可获得「精准排故」。 |
+| [逻辑分析仪](https://oakley-gif.github.io/hardware-lab/#studio/logic) | 4 项任务、16 组捕获。用双游标测量边沿，分析 UART、I²C 和 SPI，核算建立与保持时间。支持缩放、逐位解码和 CSV 导出。 |
+| [电源设计台](https://oakley-gif.github.io/hardware-lab/#studio/power) | 4 项设计、8 组工况。对照波形与极限条件为 LDO、Buck、负载阶跃和无线节点选料，比较性能与预算，导出报告。 |
 | [电路搭建台](https://oakley-gif.github.io/hardware-lab/#studio/circuit) | 搭建 LED 限流、带载分压和电桥电路。检查接线、选型和三个计算结果，分析极限偏差与传感器漂移。 |
 | [PCB 布局布线](https://oakley-gif.github.io/hardware-lab/#studio/pcb) | 在有安装孔的双层板上完成布局、顶层走线和接地。检查净距、转角、线长和地铜连通，计算热态铜阻与最大压降。 |
 | [虚拟仪器台](https://oakley-gif.github.io/hardware-lab/#studio/bench) | 调好触发与量程，采集两组读数，分析方波瞬态、反推未知电容、确定带宽和功耗都合格的最高频率档。 |
@@ -28,7 +31,14 @@
 | [能力雷达图](https://oakley-gif.github.io/hardware-lab/#studio/radar) | 对照 10 个方向的测验、实验及练习完成比例，找到待复习内容，可导出 CSV。 |
 | [硬件面试](https://oakley-gif.github.io/hardware-lab/#studio/interview) | 6 个方向、24 道案例，每题 6 组工况。两项计算、工程判断和验证方案全部正确才通过。可模拟面试、重练错题和导出报告。 |
 
-挑战与热身分别记录进度，原有实训成绩和草稿在「基础热身」中保留。项目和手册每项通过任一工况即可计入该项，切换工况不会重复计分。两种难度都不影响课程、积分和排行榜。进度备份包含实训草稿和面试作答。云端冲突合并时合并已达成的任务，重复模块的草稿保留本机账号版本。跨设备使用请更新到相同版本。电路采用单电源直流稳态模型，PCB 使用简化的网络和间距检查，不能直接作为生产依据。实物测试记录由本人填写，在线核算通过不代表实物已经验收。
+[实训复盘](https://oakley-gif.github.io/hardware-lab/#studio/review)汇总 58 项挑战。点近 14 天的柱形可查看当天练过的题，每题每天取最后一次结果。支持按模块、关键词或状态筛选，跳回相关课程，导出全部任务的 CSV。站内搜索也可以按任务名直达具体挑战。
+
+- 最近一次未通过的题进入[待订正](https://oakley-gif.github.io/hardware-lab/#studio/review/retry)。已有的通关记录保留。通过后按设备本地日期分别间隔 1、3、7 天安排复测，提前练习不会推迟日期或跳级。答错后从订正重新开始。
+- 点题名打开原题。点「去复测」或「再练习」打开独立复测，结果计入记录，离开或刷新后本轮草稿清空，原稿保留。面试题支持单题重练，和模拟面试分开保存。
+- 复盘记录每题的首次和最近 31 次提交时间与判定结果。旧版通关记录继续有效，未记录的历史作答不参与首次通过统计。每天的统计与复测安排根据保留的记录计算。
+- 工程挑战和基础热身分别记录进度，通过任一工况即可计入该项，重复练习不重复计分。两种难度都不影响课程积分和排行榜。进度备份包含实训草稿、面试作答和复盘记录。云端冲突合并时，任务与提交记录合并，重复模块的草稿保留本机账号版本。跨设备使用请更新到相同版本。
+
+电路采用单电源直流稳态模型，PCB 使用简化的网络和间距检查。故障板、数字波形、器件参数和价格是教学设定。实物验收需要核对实际器件资料并在目标板上测量，线上成绩仅表示已完成对应练习。
 
 导师默认在本地检索，输入的问题不会写入进度或发给远端模型。可选生成模式需要 HTTPS 或 localhost、WebGPU 和约 1.1 GB 可用显存。点击启用后，浏览器从 unpkg 加载带完整性校验的 [WebLLM](https://github.com/mlc-ai/web-llm) 0.2.80，从 GitHub 和 Hugging Face 下载运行库和 [Qwen2.5 0.5B](https://huggingface.co/mlc-ai/Qwen2.5-0.5B-Instruct-q4f32_1-MLC) 量化权重，首次需要数百 MB。生成在独立 Worker 内运行，离开即停止，浏览器可能保留模型缓存。设备或网络不支持时仍可查课和检查接线。生成回答需要对照课程和原厂资料核实。
 

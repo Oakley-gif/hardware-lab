@@ -1,0 +1,78 @@
+/* Power rail design bench */
+.pw-room{container-type:inline-size;font-size:15px;line-height:1.65;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pw-tabs,.pw-fields,.pw-bench,.pw-met{display:grid;gap:14px}
+.pw-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pw-order{margin:18px 0;padding:16px 20px;background:#ebf3ff;border-radius:13px;color:#204579}
+.pw-order .ws-row,.pw-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px}
+.pw-order .ws-row{margin-bottom:5px;font-size:16px;color:#173b72}
+.pw-room .link{font-weight:650;color:#1956c9;font-size:14px}
+.pw-bench{grid-template-columns:minmax(0, .8fr) minmax(0, 1.2fr);align-items:start;gap:18px}
+.pw-room .ws-box h3{margin:0}
+.pw-room .ws-field{color:#142541;display:block;width:100%;font-weight:400;margin-top:6px;font-size:15px;background-color:white}
+.pw-room .ws-field:focus{border-color:#75a7ea}
+.pw-room .ws-field::placeholder{color:#687992;font-size:14px}
+.pw-room label{display:block;font-weight:600;font-size:14px}
+.pw-parts>label{margin:14px 0}
+.pw-parts .pw-head b{font-size:15px;color:#1654ba}
+.pw-parts ul{margin:16px 0 0;padding:15px 0 0;display:flex;gap:7px;flex-wrap:wrap;list-style:none;border-top:1px solid var(--line)}
+.pw-parts li{border-radius:7px;font-size:13px;font-weight:600;padding:5px 8px}
+.pw-parts li b{margin-right:5px;font-size:14px}
+.pw-room .pw-fail{color:#983c0b}
+.pw-room .pw-pass{color:#00684e}
+.pw-parts .pw-fail{background:#fff1e4}
+.pw-parts .pw-pass{background:#e2f7f0}
+.pw-scope{background:linear-gradient(145deg,#132e4f,#0c203d);border-radius:16px;padding:18px 21px;color:#f4fbff}
+.pw-scope .pw-head{font-size:15px}
+.pw-scope .pw-head span{font-size:13px;color:#ffcf8a}
+.pw-graph{width:100%;height:auto;display:block;margin-top:8px;font-family:Consolas,monospace}
+.pw-met{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:13px;color:#b5cdec;border-block:1px solid #7695b246;padding:12px 0}
+.pw-met div+div{padding-left:12px;border-left:1px solid #7695b246}
+.pw-met strong{display:block;color:#6aefcf;font-size:clamp(16px,1.8cqw,22px);font-variant-numeric:tabular-nums;line-height:1.4}
+.pw-room .pw-dial{display:flex;align-items:center;gap:14px;font-size:14px;font-weight:500;margin-top:12px}
+.pw-dial input{flex:1;accent-color:#5be3cb;cursor:pointer;height:25px}
+.pw-dial strong{min-width:6em;text-align:right}
+.pw-pin{background:white;margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:13px 18px;font-size:14px}
+.pw-pin p{color:#526882;font-size:14px;margin-top:4px}
+.pw-pin p+.pw-head{margin-top:7px}
+.pw-panel{margin-top:18px}
+.pw-panel p{margin-top:6px}
+.pw-panel small{font-size:13px;color:#536781}
+.pw-model,.pw-note{margin-top:14px;font-size:14px}
+.pw-model{background:#f1f6fd;padding:11px 16px;border-radius:10px}
+.pw-room summary{cursor:pointer;color:#2053a6;font-weight:650}
+.pw-model .link{display:inline-block;margin-top:8px}
+.pw-fields{grid-template-columns:repeat(3,1fr);margin:18px 0}
+.pw-fields label{display:grid;grid-template-rows:1fr auto}
+.pw-result:empty{display:none}
+.pw-result{margin-top:15px;scroll-margin-bottom:30px}
+.pw-result .link{margin-top:12px;display:inline-block}
+.pw-note textarea{resize:vertical}
+@container(max-width:920px){
+ .pw-bench{grid-template-columns:1fr 1fr;gap:12px}
+ .pw-tabs{gap:7px}
+ .pw-tabs .ws-action{padding:7px 6px;font-size:14px}
+ .pw-parts,.pw-scope{padding:15px}
+ .pw-room select.ws-field{font-size:14px}
+}
+@container(max-width:740px){
+ .pw-tabs,.pw-fields,.pw-bench{grid-template-columns:1fr}
+ .pw-tabs{grid-template-columns:1fr 1fr}
+ .pw-fields{gap:12px}
+ .pw-order{margin:13px 0;padding:12px 14px}
+ .pw-dial strong{min-width:5.5em}
+ .pw-room .pw-dial{gap:6px}
+ .pw-met{font-size:12px;gap:4px}
+ .pw-met strong{font-size:15px}
+ .pw-met div+div{padding-left:7px}
+ .pw-room input.ws-field,.pw-room textarea.ws-field{font-size:16px}
+ .pw-graph text{font-size:17px}
+}
+@container(max-width:390px){
+ .pw-room select.ws-field{font-size:13px;padding:8px 6px}
+ .pw-scope,.pw-panel,.pw-parts{padding:12px}
+ .pw-tabs .ws-action{font-size:12px;padding:6px 3px}
+ .pw-order,.pw-order .ws-row{font-size:14px}
+ .pw-met strong{font-size:14px}
+ .pw-room .pw-dial,.pw-room label{font-size:13px}
+ .pw-panel .ws-row button{width:100%}
+}

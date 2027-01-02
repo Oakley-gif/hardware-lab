@@ -205,7 +205,7 @@ function readings(s,records){
   return `<span>${title}　<b>${fixed(m.read)} V</b></span>`
  }).join('')||'尚未采集数据'
 }
-function attachAudit(root,get,logs,save,pass){
+function attachAudit(root,get,logs,save,pass,attempt){
  const query=key=>root.querySelector('.hvb-'+key),result=query('result'),bottom=query('bottom')
  function status(msg,issue=true,output=result){
   result.textContent=bottom.textContent=''
@@ -245,12 +245,17 @@ function attachAudit(root,get,logs,save,pass){
   const s=get(),t=protocols[s.task],log=logs[s.task]
   if(!t)return
   if(log.captures.length<2)return reply('先用仪器采集两组符合条件的读数。')
-  if(!t.required.every(key=>log.captures.includes(key)))return reply('采集记录尚未覆盖合格频率的上边界及紧邻更高档。请复核两个约束。')
+  const ready=log.entries.every(v=>v.trim())
+  if(!t.required.every(key=>log.captures.includes(key))){
+   if(ready)attempt(s.task,false)
+   return reply('采集记录尚未覆盖合格频率的上边界及紧邻更高档。请复核两个约束。')
+  }
   const values=t.values(samples(t,t.required[1],s.cap),s.cap)
   const wrong=t.fields.filter(([,,tol],i)=>{
    const raw=log.entries[i].trim().replace('。','.')
    return !/^\+?(?:\d+\.?\d*|\.\d+)$/.test(raw)||Math.abs(+raw-values[i])>tol+1e-9
   })
+  if(ready)attempt(s.task,!wrong.length)
   if(wrong.length)return reply('采集合格，请复核'+wrong.map(([label])=>'「'+label+'」').join('、')+'的计算与单位。')
   reply('验收通过。'+values.map((v,i)=>+fixed(v)+' '+t.fields[i][1]).join(' · ')+'。'+t.why,false)
   pass(String(s.task))
@@ -266,6 +271,7 @@ function mount(root,api){
   const preset=i=>({...initial,...(hard&&i?protocols[i].preset:lessons[i][3]),task:i,...(hard&&i===2?{cap}:{})})
   let s=preset(hard?1:0)
   for(const [k,values] of Object.entries(ranges)) if(values.includes(old[k]))s[k]=old[k]
+  if(api.task&&s.task!==api.task)s=preset(api.task)
   function locked(k){return !!s.task&&(['wave','pp','bias'].includes(k)||((hard?s.task===1:s.task!==3)&&k==='freq'))}
   if(s.task){
     const params=preset(s.task)
@@ -273,7 +279,7 @@ function mount(root,api){
     if(hard&&s.task===2)s.cap=cap
   }
   const done=['1','2','3'].filter(n=>api.marks().includes(n)||(Array.isArray(old.done)&&old.done.includes(n)))
-  const save=()=>api.save({...s,done:[...done],...(hard?{unknown:cap,logs:structuredClone(logs)}:{})})
+  const save=()=>api.save({...s,done:[...done],...(hard?{unknown:cap,logs:structuredClone(logs)}:{})},s.task)
   root.innerHTML=`<div class="hvb">
    <div class="hvb-tabs">${list(4,i=>`<button type="button" data-pick="${i}"></button>`)}</div>
    <div class="hvb-task"><div><p class="hvb-ask"></p><details class="hvb-tip"><summary>查看提示</summary><p></p></details></div>
@@ -331,7 +337,7 @@ function attach(root,api,get,set,done,save,locked,preset,logs){
   const all=q=>Array.from(root.querySelectorAll(q))
   const picks=all('[data-pick]'),waveButtons=all('[data-wave]'),selectors=all('select[data-v]')
   const input=$('entry input'),result=$('result')
-  const audit=logs?attachAudit(root,get,logs,save,pass):null
+  const audit=logs?attachAudit(root,get,logs,save,pass,api.attempt):null
   function tabs(){
     picks.forEach((b,i)=>{
       b.setAttribute('aria-pressed',get().task===i)
